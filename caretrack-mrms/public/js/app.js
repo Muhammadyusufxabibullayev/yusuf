@@ -19,12 +19,14 @@
 
   const SEVERITIES = ['Mild', 'Moderate', 'Severe', 'Critical'];
   const DEPARTMENTS = ['General Practice', 'Cardiology', 'Neurology', 'Dermatology', 'Orthopedics'];
+  const PATIENT_STATUSES = ['Under treatment', 'Under observation', 'Recovered', 'Critical'];
 
   /* ----------------------------- i18n shortcuts ----------------------------- */
   const t = (key, vars, fallback) => window.i18n.t(key, vars, fallback);
   const tSeverity = (s) => (s ? t('severity.' + s, null, s) : '');
   const tGender = (g) => (g ? t('gender.' + g, null, g) : '');
   const tDept = (d) => (d ? t('dept.' + d, null, d) : '');
+  const tStatus = (s) => (s ? t('pstatus.' + s, null, s) : '');
 
   /* --------------------------- permissions --------------------------- */
   // Mirrors the backend RBAC so the UI only shows allowed actions.
@@ -81,6 +83,16 @@
     if (!sev) return '<span class="badge badge-gray">—</span>';
     const cls = { Mild: 'badge-mild', Moderate: 'badge-moderate', Severe: 'badge-severe', Critical: 'badge-critical' }[sev] || 'badge-gray';
     return `<span class="badge ${cls}">${escapeHtml(tSeverity(sev))}</span>`;
+  }
+  function statusBadge(s) {
+    if (!s) return '<span class="badge badge-gray">—</span>';
+    const cls = {
+      'Under treatment': 'badge-blue',
+      'Under observation': 'badge-moderate',
+      'Recovered': 'badge-mild',
+      'Critical': 'badge-critical',
+    }[s] || 'badge-gray';
+    return `<span class="badge ${cls}">${escapeHtml(tStatus(s))}</span>`;
   }
   function spinner() { return '<div class="loader"><div class="spinner"></div></div>'; }
   function emptyState(text) {
@@ -424,7 +436,21 @@
         <div class="search-box">${iconSearch}<input id="pat-search" placeholder="${t('patients.search_ph')}" /></div>
         <select id="pat-doctor"><option value="">${t('common.all_doctors')}</option></select>
       </div>
-      <div id="patients-table">${spinner()}</div>`;
+      <div id="pat-stats" class="mini-stats"></div>
+      <div id="patients-list">${spinner()}</div>`;
+
+    // top mini statistics (total / female / male / doctors)
+    api.get('/stats').then((s) => {
+      const el = $('#pat-stats');
+      if (!el) return;
+      const g = s.byGender || {};
+      el.innerHTML = [
+        miniStat(t('patients.stat_total'), s.totals.patients, true),
+        miniStat(t('patients.stat_female'), g.Female || 0),
+        miniStat(t('patients.stat_male'), g.Male || 0),
+        miniStat(t('patients.stat_doctors'), s.totals.doctors),
+      ].join('');
+    }).catch(() => {});
 
     try {
       state.doctorsCache = await api.get('/doctors');
@@ -439,33 +465,50 @@
       try {
         const patients = await api.get('/patients' + q);
         state.patientsCache = patients;
-        $('#patients-table').innerHTML = patientsTable(patients);
+        $('#patients-list').innerHTML = patientsCards(patients);
         wirePatientRows();
-      } catch (err) { $('#patients-table').innerHTML = emptyState(err.message); }
+      } catch (err) { $('#patients-list').innerHTML = emptyState(err.message); }
     }, 200);
     search.oninput = load; docSel.onchange = load;
     load();
   }
 
-  function patientsTable(patients) {
+  function miniStat(label, num, active) {
+    return `<div class="mini-stat${active ? ' active' : ''}"><div class="ms-num">${num}</div><div class="ms-label">${label}</div></div>`;
+  }
+
+  function patientsCards(patients) {
     if (!patients.length) return emptyState(t('patients.none'));
     const canEdit = can('patient:edit'), canDel = can('patient:delete'), canProfile = can('patient:profile');
-    const rows = patients.map((p) => `
-      <tr>
-        <td><div class="avatar-name"><div class="avatar">${initials(p.name)}</div>
-          <div><div class="cell-main">${escapeHtml(p.name)}</div><div class="cell-sub">${escapeHtml(tGender(p.gender))}${p.dob ? ', ' + t('patients.years', { n: age(p.dob) }) : ''}</div></div></div></td>
-        <td class="hide-sm">${escapeHtml(p.phone || '—')}</td>
-        <td>${p.doctorName ? `<span class="badge badge-blue">${escapeHtml(p.doctorName)}</span>` : `<span class="cell-sub">${t('common.unassigned')}</span>`}</td>
-        <td><span class="badge badge-gray">${t('patients.count', { n: p.diseaseCount })}</span></td>
-        <td><div class="row-actions">
-          ${canProfile ? `<button class="icon-btn" data-view-p="${p.id}">${iconEye}</button>` : ''}
-          ${canEdit ? `<button class="icon-btn" data-edit-p="${p.id}">${iconEdit}</button>` : ''}
-          ${canDel ? `<button class="icon-btn" data-del-p="${p.id}">${iconTrash}</button>` : ''}
-        </div></td>
-      </tr>`).join('');
-    return `<div class="table-wrap"><table>
-      <thead><tr><th>${t('patients.col_patient')}</th><th class="hide-sm">${t('patients.col_phone')}</th><th>${t('patients.col_doctor')}</th><th>${t('patients.col_diagnoses')}</th><th></th></tr></thead>
-      <tbody>${rows}</tbody></table></div>`;
+    const cards = patients.map((p) => `
+      <div class="patient-card">
+        <div class="pc-head">
+          <div class="avatar lg">${initials(p.name)}</div>
+          <div class="pc-id">
+            <div class="pc-name">${escapeHtml(p.name)}</div>
+            <div class="pc-email">${escapeHtml(p.email || '—')}</div>
+          </div>
+        </div>
+        <div class="pc-contacts">
+          <span class="pc-pill">${iconPhone}${escapeHtml(p.phone || '—')}</span>
+          ${p.email ? `<a class="pc-pill" href="mailto:${escapeHtml(p.email)}">${iconMail}${t('patient.f_email')}</a>` : ''}
+        </div>
+        <div class="pc-meta">
+          <div class="pc-row"><span class="k">${t('patient.card_gender_age')}</span><span class="v">${escapeHtml(tGender(p.gender))}${p.dob ? ', ' + t('patients.years', { n: age(p.dob) }) : ''}</span></div>
+          <div class="pc-row"><span class="k">${t('patients.col_doctor')}</span><span class="v">${p.doctorName ? escapeHtml(p.doctorName) : `<span class="cell-sub">${t('common.unassigned')}</span>`}</span></div>
+          <div class="pc-row"><span class="k">${t('patient.card_created')}</span><span class="v">${fmtDate(p.createdAt)}</span></div>
+          <div class="pc-row"><span class="k">${t('patient.f_status')}</span><span class="v">${statusBadge(p.status)}</span></div>
+        </div>
+        <div class="pc-foot">
+          ${canProfile ? `<span class="pc-care" data-view-p="${p.id}">${iconHeart}${t('patient.care_record')}</span>` : '<span></span>'}
+          <div class="row-actions">
+            ${canProfile ? `<button class="icon-btn" data-view-p="${p.id}">${iconEye}</button>` : ''}
+            ${canEdit ? `<button class="icon-btn" data-edit-p="${p.id}">${iconEdit}</button>` : ''}
+            ${canDel ? `<button class="icon-btn" data-del-p="${p.id}">${iconTrash}</button>` : ''}
+          </div>
+        </div>
+      </div>`).join('');
+    return `<div class="patient-grid">${cards}</div>`;
   }
 
   function wirePatientRows() {
@@ -501,9 +544,16 @@
               ${['Male', 'Female', 'Other'].map((g) => `<option value="${g}" ${g === patient.gender ? 'selected' : ''}>${tGender(g)}</option>`).join('')}
             </select></div>
         </div>
-        <div class="field"><label>${t('patient.f_phone')}</label><input name="phone" value="${escapeHtml(patient.phone || '')}"></div>
+        <div class="form-row">
+          <div class="field"><label>${t('patient.f_phone')}</label><input name="phone" value="${escapeHtml(patient.phone || '')}"></div>
+          <div class="field"><label>${t('patient.f_email')}</label><input name="email" type="email" value="${escapeHtml(patient.email || '')}"></div>
+        </div>
         <div class="field"><label>${t('patient.f_address')}</label><input name="address" value="${escapeHtml(patient.address || '')}"></div>
-        <div class="field"><label>${t('patient.f_doctor')}</label><select name="doctorId">${docOptions}</select></div>
+        <div class="form-row">
+          <div class="field"><label>${t('patient.f_status')}</label>
+            <select name="status">${PATIENT_STATUSES.map((s) => `<option value="${s}" ${s === (patient.status || 'Under observation') ? 'selected' : ''}>${tStatus(s)}</option>`).join('')}</select></div>
+          <div class="field"><label>${t('patient.f_doctor')}</label><select name="doctorId">${docOptions}</select></div>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-cancel>${t('common.cancel')}</button>
           <button type="submit" class="btn btn-primary">${isEdit ? t('common.save') : t('patient.register')}</button>
@@ -768,6 +818,9 @@
   const iconFile = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   const iconGrid = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>';
   const iconLock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const iconPhone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+  const iconMail = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>';
+  const iconHeart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
 
   /* ------------------------------- boot -------------------------------- */
   async function boot() {

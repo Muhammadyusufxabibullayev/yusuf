@@ -17,11 +17,16 @@ const router = express.Router();
 
 router.use(authenticate);
 
+const STATUSES = ['Under treatment', 'Under observation', 'Recovered', 'Critical'];
+
 function validate(body) {
   const errors = [];
   if (!body.name || !body.name.trim()) errors.push('Name is required');
   if (!body.dob) errors.push('Date of birth is required');
   if (!body.gender) errors.push('Gender is required');
+  if (body.status && !STATUSES.includes(body.status)) {
+    errors.push('Status must be one of: ' + STATUSES.join(', '));
+  }
   return errors;
 }
 
@@ -100,7 +105,7 @@ router.post('/', requireRole('admin', 'receptionist'), (req, res) => {
   const errors = validate(req.body || {});
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
 
-  const { name, dob, gender, phone, address, doctorId } = req.body;
+  const { name, dob, gender, phone, address, doctorId, email, status } = req.body;
 
   if (doctorId && !store.getById('doctors', doctorId)) {
     return res.status(400).json({ error: 'Assigned doctor does not exist' });
@@ -112,8 +117,10 @@ router.post('/', requireRole('admin', 'receptionist'), (req, res) => {
     dob,
     gender,
     phone: (phone || '').trim(),
+    email: (email || '').trim(),
     address: (address || '').trim(),
     doctorId: doctorId || null,
+    status: status || 'Under observation',
     createdAt: new Date().toISOString(),
   };
   store.insert('patients', patient);
@@ -131,7 +138,7 @@ router.put('/:id', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   const errors = validate({ ...existing, ...req.body });
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
 
-  const { name, dob, gender, phone, address, doctorId } = req.body;
+  const { name, dob, gender, phone, address, doctorId, email, status } = req.body;
 
   if (doctorId && !store.getById('doctors', doctorId)) {
     return res.status(400).json({ error: 'Assigned doctor does not exist' });
@@ -150,8 +157,10 @@ router.put('/:id', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
     dob: dob ?? existing.dob,
     gender: gender ?? existing.gender,
     phone: phone?.trim() ?? existing.phone,
+    email: email?.trim() ?? existing.email,
     address: address?.trim() ?? existing.address,
     doctorId: nextDoctorId,
+    status: status ?? existing.status,
   });
   res.json(enrich(updated));
 });

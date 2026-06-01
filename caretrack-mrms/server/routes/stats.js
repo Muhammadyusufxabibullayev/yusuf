@@ -41,6 +41,20 @@ router.get('/', (req, res) => {
     bySeverity[d.severity] = (bySeverity[d.severity] || 0) + 1;
   });
 
+  // patients by gender
+  const byGender = { Male: 0, Female: 0, Other: 0 };
+  patients.forEach((p) => {
+    if (byGender[p.gender] === undefined) byGender[p.gender] = 0;
+    byGender[p.gender]++;
+  });
+
+  // patients by status
+  const byStatus = {};
+  patients.forEach((p) => {
+    const s = p.status || 'Under observation';
+    byStatus[s] = (byStatus[s] || 0) + 1;
+  });
+
   // most recent patients
   const recentPatients = [...patients]
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
@@ -59,6 +73,8 @@ router.get('/', (req, res) => {
     },
     byDepartment,
     bySeverity,
+    byGender,
+    byStatus,
     recentPatients,
   });
 });
