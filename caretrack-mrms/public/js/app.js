@@ -1,7 +1,8 @@
 /* ===================================================================
    CareTrack Clinic MRMS - frontend application
-   Vanilla JS single-page app. Handles auth, routing, RBAC-aware UI
-   and CRUD for doctors, patients and diagnoses.
+   Vanilla JS single-page app. Handles auth, routing, RBAC-aware UI,
+   internationalisation (EN/RU/UZ) and CRUD for doctors, patients and
+   diagnoses.
    =================================================================== */
 (function () {
   'use strict';
@@ -10,12 +11,20 @@
   const state = {
     user: null,
     view: 'dashboard',
+    titleKey: 'title.dashboard',
+    render: null,
     doctorsCache: [],
     patientsCache: [],
   };
 
   const SEVERITIES = ['Mild', 'Moderate', 'Severe', 'Critical'];
   const DEPARTMENTS = ['General Practice', 'Cardiology', 'Neurology', 'Dermatology', 'Orthopedics'];
+
+  /* ----------------------------- i18n shortcuts ----------------------------- */
+  const t = (key, vars, fallback) => window.i18n.t(key, vars, fallback);
+  const tSeverity = (s) => (s ? t('severity.' + s, null, s) : '');
+  const tGender = (g) => (g ? t('gender.' + g, null, g) : '');
+  const tDept = (d) => (d ? t('dept.' + d, null, d) : '');
 
   /* --------------------------- permissions --------------------------- */
   // Mirrors the backend RBAC so the UI only shows allowed actions.
@@ -57,7 +66,11 @@
     if (!d) return '—';
     const date = new Date(d);
     if (isNaN(date)) return d;
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    try {
+      return date.toLocaleDateString(window.i18n.getLocale(), { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
   }
   function age(dob) {
     if (!dob) return '';
@@ -65,8 +78,9 @@
     return Math.floor(diff / (365.25 * 24 * 3600 * 1000));
   }
   function severityBadge(sev) {
+    if (!sev) return '<span class="badge badge-gray">—</span>';
     const cls = { Mild: 'badge-mild', Moderate: 'badge-moderate', Severe: 'badge-severe', Critical: 'badge-critical' }[sev] || 'badge-gray';
-    return `<span class="badge ${cls}">${escapeHtml(sev || '—')}</span>`;
+    return `<span class="badge ${cls}">${escapeHtml(tSeverity(sev))}</span>`;
   }
   function spinner() { return '<div class="loader"><div class="spinner"></div></div>'; }
   function emptyState(text) {
@@ -76,15 +90,15 @@
   /* ------------------------------ toast ------------------------------ */
   function toast(message, type = 'success') {
     const root = $('#toast-root');
-    const t = document.createElement('div');
-    t.className = 'toast ' + type;
-    t.textContent = message;
-    root.appendChild(t);
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = message;
+    root.appendChild(el);
     setTimeout(() => {
-      t.style.transition = 'opacity .3s, transform .3s';
-      t.style.opacity = '0';
-      t.style.transform = 'translateX(20px)';
-      setTimeout(() => t.remove(), 300);
+      el.style.transition = 'opacity .3s, transform .3s';
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(20px)';
+      setTimeout(() => el.remove(), 300);
     }, 3000);
   }
 
@@ -104,11 +118,11 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
   function confirmDialog(message, onConfirm) {
-    openModal('Please confirm', `
+    openModal(t('common.confirm_title'), `
       <p style="font-size:14px;margin-bottom:20px;color:var(--text-muted)">${escapeHtml(message)}</p>
       <div class="modal-actions">
-        <button class="btn btn-ghost" data-act="cancel">Cancel</button>
-        <button class="btn btn-danger" data-act="ok">Delete</button>
+        <button class="btn btn-ghost" data-act="cancel">${t('common.cancel')}</button>
+        <button class="btn btn-danger" data-act="ok">${t('common.delete')}</button>
       </div>`, (body) => {
       body.querySelector('[data-act="cancel"]').onclick = closeModal;
       body.querySelector('[data-act="ok"]').onclick = async () => { closeModal(); await onConfirm(); };
@@ -123,17 +137,17 @@
     e.preventDefault();
     loginError.hidden = true;
     const btn = loginForm.querySelector('button[type="submit"]');
-    btn.disabled = true; btn.textContent = 'Signing in...';
+    btn.disabled = true; btn.textContent = t('login.signingin');
     try {
       const { token, user } = await api.login($('#username').value.trim(), $('#password').value);
       api.setSession(token, user);
       state.user = user;
       enterApp();
     } catch (err) {
-      loginError.textContent = err.message;
+      loginError.textContent = err.status === 401 ? t('login.invalid') : err.message;
       loginError.hidden = false;
     } finally {
-      btn.disabled = false; btn.textContent = 'Sign in';
+      btn.disabled = false; btn.textContent = t('login.signin');
     }
   });
 
@@ -153,20 +167,19 @@
   });
 
   window.addEventListener('auth:expired', () => {
-    toast('Session expired, please sign in again', 'error');
+    toast(t('auth.expired'), 'error');
     state.user = null;
     appView.hidden = true;
     loginView.hidden = false;
   });
 
   function applyRoleVisibility() {
-    // hide nav links not permitted for this role
     document.querySelectorAll('.nav-link[data-roles]').forEach((link) => {
       const roles = link.dataset.roles.split(',');
       link.style.display = roles.includes(state.user.role) ? '' : 'none';
     });
     $('#user-name').textContent = state.user.name;
-    $('#user-role').textContent = state.user.role;
+    $('#user-role').textContent = t('role.' + state.user.role, null, state.user.role);
     $('#user-avatar').textContent = initials(state.user.name);
   }
 
@@ -204,17 +217,22 @@
       const id = route.split('/')[1];
       location.hash = '#patient/' + id;
       setActiveNav('patients');
-      pageTitle.textContent = 'Patient profile';
-      renderPatientProfile(id);
+      state.view = 'patient';
+      state.titleKey = 'title.profile';
+      pageTitle.textContent = t('title.profile');
+      state.render = () => renderPatientProfile(id);
+      state.render();
       return;
     }
     if (!isViewAllowed(route)) route = 'dashboard';
     state.view = route;
     location.hash = '#' + route;
     setActiveNav(route);
-    const titles = { dashboard: 'Dashboard', doctors: 'Doctors', patients: 'Patients', diseases: 'Diagnoses' };
-    pageTitle.textContent = titles[route] || 'Dashboard';
-    ({ dashboard: renderDashboard, doctors: renderDoctors, patients: renderPatients, diseases: renderDiseases }[route])();
+    state.titleKey = 'title.' + route;
+    pageTitle.textContent = t(state.titleKey);
+    const map = { dashboard: renderDashboard, doctors: renderDoctors, patients: renderPatients, diseases: renderDiseases };
+    state.render = map[route];
+    state.render();
   }
 
   window.addEventListener('hashchange', () => {
@@ -233,54 +251,55 @@
       const maxDept = Math.max(1, ...Object.values(s.byDepartment));
       const deptBars = Object.entries(s.byDepartment).map(([dept, n]) => `
         <div class="bar-row">
-          <span class="bar-label">${escapeHtml(dept)}</span>
+          <span class="bar-label">${escapeHtml(tDept(dept))}</span>
           <div class="bar-track"><div class="bar-fill" style="width:${(n / maxDept) * 100}%"></div></div>
           <span class="bar-val">${n}</span>
-        </div>`).join('') || emptyState('No departments yet');
+        </div>`).join('') || emptyState(t('dash.no_departments'));
 
-      const sevOrder = ['Mild', 'Moderate', 'Severe', 'Critical'];
-      const sevRows = sevOrder.filter((k) => s.bySeverity[k]).map((k) => `
+      const sevValues = Object.values(s.bySeverity);
+      const maxSev = Math.max(1, ...(sevValues.length ? sevValues : [1]));
+      const sevRows = SEVERITIES.filter((k) => s.bySeverity[k]).map((k) => `
         <div class="bar-row">
           <span class="bar-label">${severityBadge(k)}</span>
-          <div class="bar-track"><div class="bar-fill" style="width:${(s.bySeverity[k] / Math.max(1, ...Object.values(s.bySeverity))) * 100}%"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(s.bySeverity[k] / maxSev) * 100}%"></div></div>
           <span class="bar-val">${s.bySeverity[k]}</span>
-        </div>`).join('') || emptyState('No diagnoses yet');
+        </div>`).join('') || emptyState(t('dash.no_diagnoses'));
 
       const recent = s.recentPatients.map((p) => `
         <tr>
           <td><div class="avatar-name"><div class="avatar">${initials(p.name)}</div><div><div class="cell-main">${escapeHtml(p.name)}</div></div></div></td>
-          <td>${p.doctorName ? escapeHtml(p.doctorName) : '<span class="cell-sub">Unassigned</span>'}</td>
+          <td>${p.doctorName ? escapeHtml(p.doctorName) : `<span class="cell-sub">${t('common.unassigned')}</span>`}</td>
           <td class="hide-sm">${fmtDate(p.createdAt)}</td>
-        </tr>`).join('') || `<tr><td colspan="3">${emptyState('No recent patients')}</td></tr>`;
+        </tr>`).join('') || `<tr><td colspan="3">${emptyState(t('dash.no_recent'))}</td></tr>`;
 
       content.innerHTML = `
         <div class="page-head"><div class="grow">
-          <h3>Welcome back, ${escapeHtml(state.user.name.split(' ')[0])}</h3>
-          <p>Overview of CareTrack Clinic operations</p>
+          <h3>${t('dash.welcome', { name: escapeHtml(state.user.name.split(' ')[0]) })}</h3>
+          <p>${t('dash.overview')}</p>
         </div></div>
 
         <div class="cards">
-          ${statCard('teal', s.totals.doctors, 'Doctors', iconDoctor)}
-          ${statCard('blue', s.totals.patients, 'Patients', iconPatients)}
-          ${statCard('violet', s.totals.diseases, 'Diagnoses', iconFile)}
-          ${statCard('amber', s.totals.departments, 'Departments', iconGrid)}
+          ${statCard('teal', s.totals.doctors, t('dash.stat_doctors'), iconDoctor)}
+          ${statCard('blue', s.totals.patients, t('dash.stat_patients'), iconPatients)}
+          ${statCard('violet', s.totals.diseases, t('dash.stat_diagnoses'), iconFile)}
+          ${statCard('amber', s.totals.departments, t('dash.stat_departments'), iconGrid)}
         </div>
 
         <div class="grid-2">
           <div class="panel">
-            <div class="panel-head">Patients by department</div>
+            <div class="panel-head">${t('dash.by_dept')}</div>
             <div class="panel-body">${deptBars}</div>
           </div>
           <div class="panel">
-            <div class="panel-head">Diagnoses by severity</div>
+            <div class="panel-head">${t('dash.by_severity')}</div>
             <div class="panel-body">${sevRows}</div>
           </div>
         </div>
 
         <div class="panel" style="margin-top:20px">
-          <div class="panel-head">Recently registered patients</div>
+          <div class="panel-head">${t('dash.recent')}</div>
           <div class="table-wrap" style="border:none;box-shadow:none">
-            <table><thead><tr><th>Patient</th><th>Assigned doctor</th><th class="hide-sm">Registered</th></tr></thead>
+            <table><thead><tr><th>${t('dash.col_patient')}</th><th>${t('dash.col_doctor')}</th><th class="hide-sm">${t('dash.col_registered')}</th></tr></thead>
             <tbody>${recent}</tbody></table>
           </div>
         </div>`;
@@ -298,12 +317,12 @@
   async function renderDoctors() {
     content.innerHTML = `
       <div class="page-head">
-        <div class="grow"><h3>Doctors</h3><p>Manage doctor profiles and specialties</p></div>
-        ${can('doctor:create') ? `<button class="btn btn-primary" id="add-doctor">${iconPlus} Add doctor</button>` : ''}
+        <div class="grow"><h3>${t('title.doctors')}</h3><p>${t('doctors.subtitle')}</p></div>
+        ${can('doctor:create') ? `<button class="btn btn-primary" id="add-doctor">${iconPlus} ${t('doctors.add')}</button>` : ''}
       </div>
       <div class="toolbar">
-        <div class="search-box">${iconSearch}<input id="doc-search" placeholder="Search doctors, specialty, department..." /></div>
-        <select id="doc-dept"><option value="">All departments</option>${DEPARTMENTS.map((d) => `<option>${d}</option>`).join('')}</select>
+        <div class="search-box">${iconSearch}<input id="doc-search" placeholder="${t('doctors.search_ph')}" /></div>
+        <select id="doc-dept"><option value="">${t('common.all_departments')}</option>${DEPARTMENTS.map((d) => `<option value="${d}">${escapeHtml(tDept(d))}</option>`).join('')}</select>
       </div>
       <div id="doctors-table">${spinner()}</div>`;
 
@@ -323,23 +342,23 @@
   }
 
   function doctorsTable(docs) {
-    if (!docs.length) return emptyState('No doctors found');
+    if (!docs.length) return emptyState(t('doctors.none'));
     const canEdit = can('doctor:edit'), canDel = can('doctor:delete');
     const rows = docs.map((d) => `
       <tr>
         <td><div class="avatar-name"><div class="avatar">${initials(d.name)}</div>
           <div><div class="cell-main">${escapeHtml(d.name)}</div><div class="cell-sub">${escapeHtml(d.email || '')}</div></div></div></td>
         <td><span class="badge badge-teal">${escapeHtml(d.specialty)}</span></td>
-        <td class="hide-sm">${escapeHtml(d.department)}</td>
+        <td class="hide-sm">${escapeHtml(tDept(d.department))}</td>
         <td class="hide-sm">${escapeHtml(d.phone || '—')}</td>
-        <td><span class="badge badge-gray">${d.patientCount} patients</span></td>
+        <td><span class="badge badge-gray">${t('doctors.count', { n: d.patientCount })}</span></td>
         <td><div class="row-actions">
-          ${canEdit ? `<button class="icon-btn" data-edit="${d.id}" title="Edit">${iconEdit}</button>` : ''}
-          ${canDel ? `<button class="icon-btn" data-del="${d.id}" title="Delete">${iconTrash}</button>` : ''}
+          ${canEdit ? `<button class="icon-btn" data-edit="${d.id}">${iconEdit}</button>` : ''}
+          ${canDel ? `<button class="icon-btn" data-del="${d.id}">${iconTrash}</button>` : ''}
         </div></td>
       </tr>`).join('');
     return `<div class="table-wrap"><table>
-      <thead><tr><th>Doctor</th><th>Specialty</th><th class="hide-sm">Department</th><th class="hide-sm">Phone</th><th>Patients</th><th></th></tr></thead>
+      <thead><tr><th>${t('doctors.col_doctor')}</th><th>${t('doctors.col_specialty')}</th><th class="hide-sm">${t('doctors.col_department')}</th><th class="hide-sm">${t('doctors.col_phone')}</th><th>${t('doctors.col_patients')}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -348,8 +367,8 @@
       b.onclick = () => { const d = state.doctorsCache.find((x) => x.id === b.dataset.edit); doctorForm(d); };
     });
     document.querySelectorAll('[data-del]').forEach((b) => {
-      b.onclick = () => confirmDialog('Delete this doctor? Their patients will be left unassigned.', async () => {
-        try { await api.del('/doctors/' + b.dataset.del); toast('Doctor deleted'); renderDoctors(); }
+      b.onclick = () => confirmDialog(t('doctor.confirm_delete'), async () => {
+        try { await api.del('/doctors/' + b.dataset.del); toast(t('doctor.deleted')); renderDoctors(); }
         catch (err) { toast(err.message, 'error'); }
       });
     });
@@ -358,22 +377,22 @@
   function doctorForm(doc) {
     const isEdit = !!doc;
     doc = doc || {};
-    openModal(isEdit ? 'Edit doctor' : 'Add doctor', `
+    openModal(isEdit ? t('doctor.edit_title') : t('doctor.add_title'), `
       <form id="doctor-form">
-        <div class="field"><label>Full name *</label><input name="name" value="${escapeHtml(doc.name || '')}" required></div>
+        <div class="field"><label>${t('doctor.f_name')}</label><input name="name" value="${escapeHtml(doc.name || '')}" required></div>
         <div class="form-row">
-          <div class="field"><label>Specialty *</label><input name="specialty" value="${escapeHtml(doc.specialty || '')}" required></div>
-          <div class="field"><label>Department *</label>
-            <select name="department" required>${DEPARTMENTS.map((d) => `<option ${d === doc.department ? 'selected' : ''}>${d}</option>`).join('')}</select>
+          <div class="field"><label>${t('doctor.f_specialty')}</label><input name="specialty" value="${escapeHtml(doc.specialty || '')}" required></div>
+          <div class="field"><label>${t('doctor.f_department')}</label>
+            <select name="department" required>${DEPARTMENTS.map((d) => `<option value="${d}" ${d === doc.department ? 'selected' : ''}>${escapeHtml(tDept(d))}</option>`).join('')}</select>
           </div>
         </div>
         <div class="form-row">
-          <div class="field"><label>Phone</label><input name="phone" value="${escapeHtml(doc.phone || '')}"></div>
-          <div class="field"><label>Email</label><input name="email" type="email" value="${escapeHtml(doc.email || '')}"></div>
+          <div class="field"><label>${t('doctor.f_phone')}</label><input name="phone" value="${escapeHtml(doc.phone || '')}"></div>
+          <div class="field"><label>${t('doctor.f_email')}</label><input name="email" type="email" value="${escapeHtml(doc.email || '')}"></div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" data-cancel>Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save changes' : 'Create doctor'}</button>
+          <button type="button" class="btn btn-ghost" data-cancel>${t('common.cancel')}</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? t('common.save') : t('doctor.create')}</button>
         </div>
       </form>`, (body) => {
       body.querySelector('[data-cancel]').onclick = closeModal;
@@ -381,8 +400,8 @@
         e.preventDefault();
         const payload = formToObject(e.target);
         try {
-          if (isEdit) { await api.put('/doctors/' + doc.id, payload); toast('Doctor updated'); }
-          else { await api.post('/doctors', payload); toast('Doctor created'); }
+          if (isEdit) { await api.put('/doctors/' + doc.id, payload); toast(t('doctor.updated')); }
+          else { await api.post('/doctors', payload); toast(t('doctor.created')); }
           closeModal(); renderDoctors();
         } catch (err) { toast(err.message, 'error'); }
       };
@@ -393,19 +412,18 @@
   async function renderPatients() {
     content.innerHTML = `
       <div class="page-head">
-        <div class="grow"><h3>Patients</h3><p>Patient records and assigned doctors</p></div>
-        ${can('patient:create') ? `<button class="btn btn-primary" id="add-patient">${iconPlus} Register patient</button>` : ''}
+        <div class="grow"><h3>${t('title.patients')}</h3><p>${t('patients.subtitle')}</p></div>
+        ${can('patient:create') ? `<button class="btn btn-primary" id="add-patient">${iconPlus} ${t('patients.add')}</button>` : ''}
       </div>
       <div class="toolbar">
-        <div class="search-box">${iconSearch}<input id="pat-search" placeholder="Search patients by name, phone, address..." /></div>
-        <select id="pat-doctor"><option value="">All doctors</option></select>
+        <div class="search-box">${iconSearch}<input id="pat-search" placeholder="${t('patients.search_ph')}" /></div>
+        <select id="pat-doctor"><option value="">${t('common.all_doctors')}</option></select>
       </div>
       <div id="patients-table">${spinner()}</div>`;
 
-    // populate doctor filter
     try {
       state.doctorsCache = await api.get('/doctors');
-      $('#pat-doctor').innerHTML = '<option value="">All doctors</option>' +
+      $('#pat-doctor').innerHTML = `<option value="">${t('common.all_doctors')}</option>` +
         state.doctorsCache.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
     } catch (_) {}
 
@@ -425,23 +443,23 @@
   }
 
   function patientsTable(patients) {
-    if (!patients.length) return emptyState('No patients found');
+    if (!patients.length) return emptyState(t('patients.none'));
     const canEdit = can('patient:edit'), canDel = can('patient:delete'), canProfile = can('patient:profile');
     const rows = patients.map((p) => `
       <tr>
         <td><div class="avatar-name"><div class="avatar">${initials(p.name)}</div>
-          <div><div class="cell-main">${escapeHtml(p.name)}</div><div class="cell-sub">${escapeHtml(p.gender || '')}${p.dob ? ', ' + age(p.dob) + ' yrs' : ''}</div></div></div></td>
+          <div><div class="cell-main">${escapeHtml(p.name)}</div><div class="cell-sub">${escapeHtml(tGender(p.gender))}${p.dob ? ', ' + t('patients.years', { n: age(p.dob) }) : ''}</div></div></div></td>
         <td class="hide-sm">${escapeHtml(p.phone || '—')}</td>
-        <td>${p.doctorName ? `<span class="badge badge-blue">${escapeHtml(p.doctorName)}</span>` : '<span class="cell-sub">Unassigned</span>'}</td>
-        <td><span class="badge badge-gray">${p.diseaseCount} dx</span></td>
+        <td>${p.doctorName ? `<span class="badge badge-blue">${escapeHtml(p.doctorName)}</span>` : `<span class="cell-sub">${t('common.unassigned')}</span>`}</td>
+        <td><span class="badge badge-gray">${t('patients.count', { n: p.diseaseCount })}</span></td>
         <td><div class="row-actions">
-          ${canProfile ? `<button class="icon-btn" data-view-p="${p.id}" title="View profile">${iconEye}</button>` : ''}
-          ${canEdit ? `<button class="icon-btn" data-edit-p="${p.id}" title="Edit">${iconEdit}</button>` : ''}
-          ${canDel ? `<button class="icon-btn" data-del-p="${p.id}" title="Delete">${iconTrash}</button>` : ''}
+          ${canProfile ? `<button class="icon-btn" data-view-p="${p.id}">${iconEye}</button>` : ''}
+          ${canEdit ? `<button class="icon-btn" data-edit-p="${p.id}">${iconEdit}</button>` : ''}
+          ${canDel ? `<button class="icon-btn" data-del-p="${p.id}">${iconTrash}</button>` : ''}
         </div></td>
       </tr>`).join('');
     return `<div class="table-wrap"><table>
-      <thead><tr><th>Patient</th><th class="hide-sm">Phone</th><th>Assigned doctor</th><th>Diagnoses</th><th></th></tr></thead>
+      <thead><tr><th>${t('patients.col_patient')}</th><th class="hide-sm">${t('patients.col_phone')}</th><th>${t('patients.col_doctor')}</th><th>${t('patients.col_diagnoses')}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -451,8 +469,8 @@
       b.onclick = () => { const p = state.patientsCache.find((x) => x.id === b.dataset.editP); patientForm(p); };
     });
     document.querySelectorAll('[data-del-p]').forEach((b) => {
-      b.onclick = () => confirmDialog('Delete this patient and all their diagnosis records?', async () => {
-        try { await api.del('/patients/' + b.dataset.delP); toast('Patient deleted'); renderPatients(); }
+      b.onclick = () => confirmDialog(t('patient.confirm_delete'), async () => {
+        try { await api.del('/patients/' + b.dataset.delP); toast(t('patient.deleted')); renderPatients(); }
         catch (err) { toast(err.message, 'error'); }
       });
     });
@@ -461,30 +479,29 @@
   async function patientForm(patient) {
     const isEdit = !!patient;
     patient = patient || {};
-    // ensure doctors are loaded for the dropdown
     if (!state.doctorsCache.length) {
       try { state.doctorsCache = await api.get('/doctors'); } catch (_) {}
     }
-    const docOptions = '<option value="">— Unassigned —</option>' +
+    const docOptions = `<option value="">${t('patient.opt_unassigned')}</option>` +
       state.doctorsCache.map((d) => `<option value="${d.id}" ${d.id === patient.doctorId ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.specialty)})</option>`).join('');
 
-    openModal(isEdit ? 'Edit patient' : 'Register patient', `
+    openModal(isEdit ? t('patient.edit_title') : t('patient.add_title'), `
       <form id="patient-form">
-        <div class="field"><label>Full name *</label><input name="name" value="${escapeHtml(patient.name || '')}" required></div>
+        <div class="field"><label>${t('patient.f_name')}</label><input name="name" value="${escapeHtml(patient.name || '')}" required></div>
         <div class="form-row">
-          <div class="field"><label>Date of birth *</label><input name="dob" type="date" value="${escapeHtml(patient.dob || '')}" required></div>
-          <div class="field"><label>Gender *</label>
+          <div class="field"><label>${t('patient.f_dob')}</label><input name="dob" type="date" value="${escapeHtml(patient.dob || '')}" required></div>
+          <div class="field"><label>${t('patient.f_gender')}</label>
             <select name="gender" required>
-              <option value="">Select...</option>
-              ${['Male', 'Female', 'Other'].map((g) => `<option ${g === patient.gender ? 'selected' : ''}>${g}</option>`).join('')}
+              <option value="">${t('gender.select')}</option>
+              ${['Male', 'Female', 'Other'].map((g) => `<option value="${g}" ${g === patient.gender ? 'selected' : ''}>${tGender(g)}</option>`).join('')}
             </select></div>
         </div>
-        <div class="field"><label>Phone</label><input name="phone" value="${escapeHtml(patient.phone || '')}"></div>
-        <div class="field"><label>Address</label><input name="address" value="${escapeHtml(patient.address || '')}"></div>
-        <div class="field"><label>Assigned doctor</label><select name="doctorId">${docOptions}</select></div>
+        <div class="field"><label>${t('patient.f_phone')}</label><input name="phone" value="${escapeHtml(patient.phone || '')}"></div>
+        <div class="field"><label>${t('patient.f_address')}</label><input name="address" value="${escapeHtml(patient.address || '')}"></div>
+        <div class="field"><label>${t('patient.f_doctor')}</label><select name="doctorId">${docOptions}</select></div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" data-cancel>Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save changes' : 'Register'}</button>
+          <button type="button" class="btn btn-ghost" data-cancel>${t('common.cancel')}</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? t('common.save') : t('patient.register')}</button>
         </div>
       </form>`, (body) => {
       body.querySelector('[data-cancel]').onclick = closeModal;
@@ -492,8 +509,8 @@
         e.preventDefault();
         const payload = formToObject(e.target);
         try {
-          if (isEdit) { await api.put('/patients/' + patient.id, payload); toast('Patient updated'); }
-          else { await api.post('/patients', payload); toast('Patient registered'); }
+          if (isEdit) { await api.put('/patients/' + patient.id, payload); toast(t('patient.updated')); }
+          else { await api.post('/patients', payload); toast(t('patient.created')); }
           closeModal(); renderPatients();
         } catch (err) { toast(err.message, 'error'); }
       };
@@ -513,46 +530,46 @@
           <td>${severityBadge(d.severity)}</td>
           <td class="hide-sm">${fmtDate(d.diagnosisDate)}</td>
           <td><div class="row-actions">
-            ${can('disease:edit') ? `<button class="icon-btn" data-edit-dx="${d.id}" title="Edit">${iconEdit}</button>` : ''}
-            ${can('disease:delete') ? `<button class="icon-btn" data-del-dx="${d.id}" title="Delete">${iconTrash}</button>` : ''}
+            ${can('disease:edit') ? `<button class="icon-btn" data-edit-dx="${d.id}">${iconEdit}</button>` : ''}
+            ${can('disease:delete') ? `<button class="icon-btn" data-del-dx="${d.id}">${iconTrash}</button>` : ''}
           </div></td>
-        </tr>`).join('') : `<tr><td colspan="5">${emptyState('No diagnoses recorded for this patient')}</td></tr>`;
+        </tr>`).join('') : `<tr><td colspan="5">${emptyState(t('profile.none'))}</td></tr>`;
 
       content.innerHTML = `
-        <div class="back-link" id="back">${iconBack} Back to patients</div>
+        <div class="back-link" id="back">${iconBack} ${t('profile.back')}</div>
         <div class="profile-grid">
           <div>
             <div class="profile-card">
               <div class="profile-avatar">${initials(p.name)}</div>
               <h3>${escapeHtml(p.name)}</h3>
-              <p style="color:var(--text-muted);font-size:13px">${escapeHtml(p.gender || '')}${p.dob ? ' · ' + age(p.dob) + ' years' : ''}</p>
+              <p style="color:var(--text-muted);font-size:13px">${escapeHtml(tGender(p.gender))}${p.dob ? ' · ' + t('profile.years', { n: age(p.dob) }) : ''}</p>
               <div class="profile-meta">
-                <div class="meta-item"><span class="k">Date of birth</span><span class="v">${fmtDate(p.dob)}</span></div>
-                <div class="meta-item"><span class="k">Phone</span><span class="v">${escapeHtml(p.phone || '—')}</span></div>
-                <div class="meta-item"><span class="k">Address</span><span class="v">${escapeHtml(p.address || '—')}</span></div>
-                <div class="meta-item"><span class="k">Registered</span><span class="v">${fmtDate(p.createdAt)}</span></div>
+                <div class="meta-item"><span class="k">${t('profile.dob')}</span><span class="v">${fmtDate(p.dob)}</span></div>
+                <div class="meta-item"><span class="k">${t('profile.phone')}</span><span class="v">${escapeHtml(p.phone || '—')}</span></div>
+                <div class="meta-item"><span class="k">${t('profile.address')}</span><span class="v">${escapeHtml(p.address || '—')}</span></div>
+                <div class="meta-item"><span class="k">${t('profile.registered')}</span><span class="v">${fmtDate(p.createdAt)}</span></div>
               </div>
             </div>
             <div class="panel" style="margin-top:18px">
-              <div class="panel-head">Assigned doctor</div>
+              <div class="panel-head">${t('profile.assigned_doctor')}</div>
               <div class="panel-body">
                 ${p.doctor ? `
                   <div class="avatar-name"><div class="avatar">${initials(p.doctor.name)}</div>
                     <div><div class="cell-main">${escapeHtml(p.doctor.name)}</div>
-                    <div class="cell-sub">${escapeHtml(p.doctor.specialty)} · ${escapeHtml(p.doctor.department)}</div></div></div>
-                  <div class="meta-item" style="margin-top:14px"><span class="k">Phone</span><span class="v">${escapeHtml(p.doctor.phone || '—')}</span></div>
-                ` : '<p class="cell-sub">No doctor assigned</p>'}
+                    <div class="cell-sub">${escapeHtml(p.doctor.specialty)} · ${escapeHtml(tDept(p.doctor.department))}</div></div></div>
+                  <div class="meta-item" style="margin-top:14px"><span class="k">${t('profile.phone')}</span><span class="v">${escapeHtml(p.doctor.phone || '—')}</span></div>
+                ` : `<p class="cell-sub">${t('common.none_doctor')}</p>`}
               </div>
             </div>
           </div>
 
           <div class="panel">
             <div class="panel-head" style="justify-content:space-between">
-              <span>Diagnoses &amp; conditions (${p.diseases.length})</span>
-              ${canDisease ? `<button class="btn btn-primary btn-sm" id="add-dx">${iconPlus} Add diagnosis</button>` : ''}
+              <span>${t('profile.diagnoses', { n: p.diseases.length })}</span>
+              ${canDisease ? `<button class="btn btn-primary btn-sm" id="add-dx">${iconPlus} ${t('profile.add_diagnosis')}</button>` : ''}
             </div>
             <div class="table-wrap" style="border:none;box-shadow:none">
-              <table><thead><tr><th>ICD</th><th>Diagnosis</th><th>Severity</th><th class="hide-sm">Date</th><th></th></tr></thead>
+              <table><thead><tr><th>${t('dx.col_icd')}</th><th>${t('dx.col_diagnosis')}</th><th>${t('dx.col_severity')}</th><th class="hide-sm">${t('dx.col_date')}</th><th></th></tr></thead>
               <tbody>${diseaseRows}</tbody></table>
             </div>
           </div>
@@ -564,12 +581,15 @@
         b.onclick = () => { const d = p.diseases.find((x) => x.id === b.dataset.editDx); diseaseForm(d, { id: p.id, name: p.name }, () => renderPatientProfile(id)); };
       });
       document.querySelectorAll('[data-del-dx]').forEach((b) => {
-        b.onclick = () => confirmDialog('Delete this diagnosis record?', async () => {
-          try { await api.del('/diseases/' + b.dataset.delDx); toast('Diagnosis deleted'); renderPatientProfile(id); }
+        b.onclick = () => confirmDialog(t('dx.confirm_delete'), async () => {
+          try { await api.del('/diseases/' + b.dataset.delDx); toast(t('dx.deleted')); renderPatientProfile(id); }
           catch (err) { toast(err.message, 'error'); }
         });
       });
-    } catch (err) { content.innerHTML = `<div class="back-link" id="back">${iconBack} Back</div>` + emptyState(err.message); const bk = $('#back'); if (bk) bk.onclick = () => navigate('patients'); }
+    } catch (err) {
+      content.innerHTML = `<div class="back-link" id="back">${iconBack} ${t('profile.back')}</div>` + emptyState(err.message);
+      const bk = $('#back'); if (bk) bk.onclick = () => navigate('patients');
+    }
   }
 
   /* ============================= DISEASES ============================= */
@@ -577,12 +597,12 @@
     if (!can('disease:view')) { navigate('dashboard'); return; }
     content.innerHTML = `
       <div class="page-head">
-        <div class="grow"><h3>Diagnoses</h3><p>All recorded conditions across patients</p></div>
-        ${can('disease:create') ? `<button class="btn btn-primary" id="add-dx2">${iconPlus} Add diagnosis</button>` : ''}
+        <div class="grow"><h3>${t('title.diagnoses')}</h3><p>${t('dx.subtitle')}</p></div>
+        ${can('disease:create') ? `<button class="btn btn-primary" id="add-dx2">${iconPlus} ${t('dx.add')}</button>` : ''}
       </div>
       <div class="toolbar">
-        <div class="search-box">${iconSearch}<input id="dx-search" placeholder="Search by name, ICD code, description..." /></div>
-        <select id="dx-sev"><option value="">All severities</option>${SEVERITIES.map((s) => `<option>${s}</option>`).join('')}</select>
+        <div class="search-box">${iconSearch}<input id="dx-search" placeholder="${t('dx.search_ph')}" /></div>
+        <select id="dx-sev"><option value="">${t('common.all_severities')}</option>${SEVERITIES.map((s) => `<option value="${s}">${tSeverity(s)}</option>`).join('')}</select>
       </div>
       <div id="diseases-table">${spinner()}</div>`;
 
@@ -604,7 +624,7 @@
   }
 
   function diseasesTable(list) {
-    if (!list.length) return emptyState('No diagnoses found');
+    if (!list.length) return emptyState(t('dx.none'));
     const canEdit = can('disease:edit'), canDel = can('disease:delete');
     const rows = list.map((d) => `
       <tr>
@@ -614,12 +634,12 @@
         <td>${severityBadge(d.severity)}</td>
         <td class="hide-sm">${fmtDate(d.diagnosisDate)}</td>
         <td><div class="row-actions">
-          ${canEdit ? `<button class="icon-btn" data-edit-dx="${d.id}" title="Edit">${iconEdit}</button>` : ''}
-          ${canDel ? `<button class="icon-btn" data-del-dx="${d.id}" title="Delete">${iconTrash}</button>` : ''}
+          ${canEdit ? `<button class="icon-btn" data-edit-dx="${d.id}">${iconEdit}</button>` : ''}
+          ${canDel ? `<button class="icon-btn" data-del-dx="${d.id}">${iconTrash}</button>` : ''}
         </div></td>
       </tr>`).join('');
     return `<div class="table-wrap"><table>
-      <thead><tr><th>ICD</th><th>Diagnosis</th><th>Patient</th><th>Severity</th><th class="hide-sm">Date</th><th></th></tr></thead>
+      <thead><tr><th>${t('dx.col_icd')}</th><th>${t('dx.col_diagnosis')}</th><th>${t('dx.col_patient')}</th><th>${t('dx.col_severity')}</th><th class="hide-sm">${t('dx.col_date')}</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -628,8 +648,8 @@
       b.onclick = () => { const d = list.find((x) => x.id === b.dataset.editDx); diseaseForm(d, null, renderDiseases); };
     });
     document.querySelectorAll('[data-del-dx]').forEach((b) => {
-      b.onclick = () => confirmDialog('Delete this diagnosis record?', async () => {
-        try { await api.del('/diseases/' + b.dataset.delDx); toast('Diagnosis deleted'); renderDiseases(); }
+      b.onclick = () => confirmDialog(t('dx.confirm_delete'), async () => {
+        try { await api.del('/diseases/' + b.dataset.delDx); toast(t('dx.deleted')); renderDiseases(); }
         catch (err) { toast(err.message, 'error'); }
       });
     });
@@ -638,31 +658,30 @@
   async function diseaseForm(dx, fixedPatient, onDone) {
     const isEdit = !!dx;
     dx = dx || {};
-    // patient selector (unless fixed to a specific patient profile)
     let patientField;
     if (fixedPatient) {
-      patientField = `<div class="field"><label>Patient</label><input value="${escapeHtml(fixedPatient.name)}" disabled>
+      patientField = `<div class="field"><label>${t('dx.f_patient_fixed')}</label><input value="${escapeHtml(fixedPatient.name)}" disabled>
         <input type="hidden" name="patientId" value="${fixedPatient.id}"></div>`;
     } else {
       if (!state.patientsCache.length) { try { state.patientsCache = await api.get('/patients'); } catch (_) {} }
       const opts = state.patientsCache.map((p) => `<option value="${p.id}" ${p.id === dx.patientId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
-      patientField = `<div class="field"><label>Patient *</label><select name="patientId" required><option value="">Select patient...</option>${opts}</select></div>`;
+      patientField = `<div class="field"><label>${t('dx.f_patient')}</label><select name="patientId" required><option value="">${t('dx.select_patient')}</option>${opts}</select></div>`;
     }
 
-    openModal(isEdit ? 'Edit diagnosis' : 'Add diagnosis', `
+    openModal(isEdit ? t('dx.edit_title') : t('dx.add_title'), `
       <form id="disease-form">
         ${patientField}
         <div class="form-row">
-          <div class="field"><label>ICD code *</label><input name="icdCode" value="${escapeHtml(dx.icdCode || '')}" placeholder="e.g. I10" required></div>
-          <div class="field"><label>Severity</label>
-            <select name="severity">${SEVERITIES.map((s) => `<option ${s === (dx.severity || 'Mild') ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+          <div class="field"><label>${t('dx.f_icd')}</label><input name="icdCode" value="${escapeHtml(dx.icdCode || '')}" placeholder="e.g. I10" required></div>
+          <div class="field"><label>${t('dx.f_severity')}</label>
+            <select name="severity">${SEVERITIES.map((s) => `<option value="${s}" ${s === (dx.severity || 'Mild') ? 'selected' : ''}>${tSeverity(s)}</option>`).join('')}</select></div>
         </div>
-        <div class="field"><label>Diagnosis name *</label><input name="name" value="${escapeHtml(dx.name || '')}" required></div>
-        <div class="field"><label>Description</label><textarea name="description">${escapeHtml(dx.description || '')}</textarea></div>
-        <div class="field"><label>Diagnosis date</label><input name="diagnosisDate" type="date" value="${escapeHtml(dx.diagnosisDate || new Date().toISOString().slice(0, 10))}"></div>
+        <div class="field"><label>${t('dx.f_name')}</label><input name="name" value="${escapeHtml(dx.name || '')}" required></div>
+        <div class="field"><label>${t('dx.f_desc')}</label><textarea name="description">${escapeHtml(dx.description || '')}</textarea></div>
+        <div class="field"><label>${t('dx.f_date')}</label><input name="diagnosisDate" type="date" value="${escapeHtml(dx.diagnosisDate || new Date().toISOString().slice(0, 10))}"></div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" data-cancel>Cancel</button>
-          <button type="submit" class="btn btn-primary">${isEdit ? 'Save changes' : 'Add diagnosis'}</button>
+          <button type="button" class="btn btn-ghost" data-cancel>${t('common.cancel')}</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? t('common.save') : t('dx.add_title')}</button>
         </div>
       </form>`, (body) => {
       body.querySelector('[data-cancel]').onclick = closeModal;
@@ -670,8 +689,8 @@
         e.preventDefault();
         const payload = formToObject(e.target);
         try {
-          if (isEdit) { await api.put('/diseases/' + dx.id, payload); toast('Diagnosis updated'); }
-          else { await api.post('/diseases', payload); toast('Diagnosis added'); }
+          if (isEdit) { await api.put('/diseases/' + dx.id, payload); toast(t('dx.updated')); }
+          else { await api.post('/diseases', payload); toast(t('dx.created')); }
           closeModal(); if (onDone) onDone();
         } catch (err) { toast(err.message, 'error'); }
       };
@@ -685,7 +704,7 @@
     return obj;
   }
   function debounce(fn, ms) {
-    let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+    let timer; return (...a) => { clearTimeout(timer); timer = setTimeout(() => fn(...a), ms); };
   }
 
   /* --------------------------- mobile sidebar --------------------------- */
@@ -695,8 +714,6 @@
   overlay.onclick = closeSidebar;
 
   /* ------------------------------- theme ------------------------------- */
-  // The saved theme is applied before paint by an inline script in index.html.
-  // Here we just handle toggling and persist the choice.
   function setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     try { localStorage.setItem('caretrack_theme', theme); } catch (e) {}
@@ -708,6 +725,20 @@
   ['#theme-toggle', '#login-theme-toggle'].forEach((sel) => {
     const btn = document.querySelector(sel);
     if (btn) btn.addEventListener('click', toggleTheme);
+  });
+
+  /* ----------------------------- language ----------------------------- */
+  document.querySelectorAll('.js-lang').forEach((sel) => {
+    sel.value = window.i18n.getLang();
+    sel.addEventListener('change', (e) => window.i18n.setLang(e.target.value));
+  });
+
+  window.addEventListener('lang:changed', () => {
+    document.querySelectorAll('.js-lang').forEach((s) => { s.value = window.i18n.getLang(); });
+    if (!state.user) return;            // login screen is handled by applyStatic
+    applyRoleVisibility();              // re-translate the role badge
+    if (state.titleKey) pageTitle.textContent = t(state.titleKey);
+    if (state.render) state.render();   // re-render the current view
   });
 
   /* ------------------------------- icons ------------------------------- */

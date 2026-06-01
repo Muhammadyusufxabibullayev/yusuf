@@ -351,3 +351,20 @@ tbody tr:hover { background: var(--surface-2); }
 :root[data-theme="dark"] .hint-chip:hover { background: rgba(20, 184, 166, .14); }
 :root[data-theme="dark"] .stat-icon, :root[data-theme="dark"] .avatar,
 :root[data-theme="dark"] .profile-avatar, :root[data-theme="dark"] .user-avatar { color: #fff; }
+
+
+/* --------------------------- language select --------------------------- */
+.lang-select {
+  font: inherit; font-size: 13px; font-weight: 600;
+  padding: 8px 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  transition: border .15s, box-shadow .15s;
+}
+.lang-select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+
+.login-lang {
+  position: absolute; top: 20px; left: 20px; z-index: 2;
+  background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .25);
+  color: #fff; backdrop-filter: blur(6px); height: 42px;
+}
+.login-lang option { color: #0f172a; }
