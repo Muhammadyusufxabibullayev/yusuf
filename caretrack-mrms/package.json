@@ -1,0 +1,22 @@
+{
+  "name": "caretrack-mrms",
+  "version": "1.0.0",
+  "description": "CareTrack Clinic - Medical Records Management System (MRMS). Full stack app with Express.js, JSON file storage and a vanilla JS frontend.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "keywords": [
+    "medical-records",
+    "mrms",
+    "express",
+    "fullstack",
+    "btec"
+  ],
+  "author": "CareTrack Clinic - MediCore Solutions",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
