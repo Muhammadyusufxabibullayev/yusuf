@@ -24,6 +24,31 @@
   --radius-sm: 10px;
   --sidebar-w: 256px;
   --font: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --topbar-bg: rgba(255, 255, 255, .85);
+  --sidebar-bg: #0b1220;
+  color-scheme: light;
+}
+
+/* ----------------------------- dark theme ----------------------------- */
+:root[data-theme="dark"] {
+  --primary: #14b8a6;
+  --primary-dark: #5eead4;
+  --primary-light: rgba(20, 184, 166, .18);
+  --accent: #3b82f6;
+  --bg: #0a0f1c;
+  --surface: #131c30;
+  --surface-2: #1c2740;
+  --text: #e6edf6;
+  --text-muted: #93a3bb;
+  --border: #273449;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, .15);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 24px 48px rgba(0, 0, 0, .6);
+  --topbar-bg: rgba(10, 15, 28, .8);
+  --sidebar-bg: #060b16;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,6 +59,7 @@ body {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
+  transition: background .25s ease, color .25s ease;
 }
 a { text-decoration: none; color: inherit; }
 [hidden] { display: none !important; }
@@ -111,7 +137,7 @@ a { text-decoration: none; color: inherit; }
   background: var(--surface-2); color: var(--text); transition: border .15s, box-shadow .15s;
 }
 .field input:focus, .field select:focus, .field textarea:focus {
-  outline: none; border-color: var(--primary); background: #fff;
+  outline: none; border-color: var(--primary); background: var(--surface);
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 .field textarea { resize: vertical; min-height: 78px; }
@@ -137,7 +163,7 @@ a { text-decoration: none; color: inherit; }
 
 .sidebar {
   width: var(--sidebar-w); flex: none;
-  background: #0b1220; color: #cbd5e1;
+  background: var(--sidebar-bg); color: #cbd5e1;
   display: flex; flex-direction: column; padding: 20px 16px;
   position: sticky; top: 0; height: 100vh;
 }
@@ -167,7 +193,7 @@ a { text-decoration: none; color: inherit; }
 .topbar {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; gap: 14px;
-  background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+  background: var(--topbar-bg); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border); padding: 14px 28px;
 }
 .topbar h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
@@ -293,3 +319,35 @@ tbody tr:hover { background: var(--surface-2); }
   .form-row { grid-template-columns: 1fr; }
   .hide-sm { display: none; }
 }
+
+
+/* --------------------------- theme toggle --------------------------- */
+.theme-toggle .icon-moon { display: none; }
+.theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: none; }
+
+/* login screen toggle (top-right, on the gradient) */
+.login-theme-toggle {
+  position: absolute; top: 20px; right: 20px; z-index: 2;
+  width: 42px; height: 42px; border-radius: 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .25);
+  color: #fff; backdrop-filter: blur(6px); transition: background .15s;
+}
+.login-theme-toggle:hover { background: rgba(255, 255, 255, .28); }
+.login-theme-toggle svg { width: 20px; height: 20px; }
+
+/* ----------------------- dark-mode fine tuning ----------------------- */
+:root[data-theme="dark"] .badge-gray { background: #243049; color: #cbd5e1; }
+:root[data-theme="dark"] .badge-blue { background: rgba(59, 130, 246, .2); color: #93c5fd; }
+:root[data-theme="dark"] .badge-mild { background: rgba(34, 197, 94, .18); color: #86efac; }
+:root[data-theme="dark"] .badge-moderate { background: rgba(245, 158, 11, .18); color: #fcd34d; }
+:root[data-theme="dark"] .badge-severe { background: rgba(249, 115, 22, .2); color: #fdba74; }
+:root[data-theme="dark"] .badge-critical { background: rgba(248, 113, 113, .2); color: #fca5a5; }
+:root[data-theme="dark"] .badge-teal { background: rgba(20, 184, 166, .2); color: #5eead4; }
+:root[data-theme="dark"] .login-error { color: #fca5a5; }
+:root[data-theme="dark"] .clinic-pill { background: rgba(20, 184, 166, .18); color: #5eead4; }
+:root[data-theme="dark"] .hint-chip:hover { background: rgba(20, 184, 166, .14); }
+:root[data-theme="dark"] .stat-icon, :root[data-theme="dark"] .avatar,
+:root[data-theme="dark"] .profile-avatar, :root[data-theme="dark"] .user-avatar { color: #fff; }

@@ -694,6 +694,22 @@
   function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
   overlay.onclick = closeSidebar;
 
+  /* ------------------------------- theme ------------------------------- */
+  // The saved theme is applied before paint by an inline script in index.html.
+  // Here we just handle toggling and persist the choice.
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('caretrack_theme', theme); } catch (e) {}
+  }
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    setTheme(current === 'dark' ? 'light' : 'dark');
+  }
+  ['#theme-toggle', '#login-theme-toggle'].forEach((sel) => {
+    const btn = document.querySelector(sel);
+    if (btn) btn.addEventListener('click', toggleTheme);
+  });
+
   /* ------------------------------- icons ------------------------------- */
   const iconPlus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
   const iconSearch = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';

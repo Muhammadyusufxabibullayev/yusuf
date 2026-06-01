@@ -55,6 +55,7 @@ On first run the app creates and **seeds** `server/data/db.json` automatically
 - **Search & filter** across doctors (by specialty/department), patients (by doctor) and diagnoses (by severity).
 - **Dashboard** — totals, patients‑per‑department and diagnoses‑by‑severity charts, recent registrations.
 - **Role‑based access control (RBAC)** — enforced on both the API and the UI.
+- **Dark & light mode** — theme toggle in the top bar and on the login screen; the choice is saved and respects the OS preference by default.
 - **Responsive, modern UI** — works on desktop, tablet and mobile.
 
 ---
@@ -236,6 +237,7 @@ node scripts/smoke-test.js
 | 8 | Add diagnosis | Open profile → Add diagnosis | Diagnosis added with severity badge |
 | 9 | Search | Type in any search box | Results filter live |
 | 10 | Responsive | Resize / mobile | Sidebar collapses to a menu button |
+| 11 | Theme toggle | Click sun/moon icon | UI switches dark/light, persists after reload |
 
 ---
 
