@@ -43,12 +43,18 @@ On first run the app creates and **seeds** `server/data/db.json` automatically
 | Administrator | `admin` | `admin123` | Everything (full CRUD + settings) |
 | Clinician | `clinician` | `clinic123` | View & update Patients and Diagnoses |
 | Receptionist | `reception` | `reception123` | Register new Patients, view Doctors |
+| Doctor | `srahimov` | `doctor123` | Sign in to their own account; see & manage only **their own** patients and diagnoses |
+
+> Every doctor created in the system gets a **login account** (username + password set
+> when the doctor is added). Other seeded doctors: `nismoilova`, `jtoshmatov`,
+> `gsaidova`, `ayusupov` — all with password `doctor123`.
 
 ---
 
 ## Features
 
-- **Doctor management** — create, view, update, delete (name, specialty, department, contact).
+- **Doctor management** — create, view, update, delete (name, specialty, department, contact). Creating a doctor also creates a **login account** for them.
+- **Doctor self‑service portal** — a doctor signs in and sees only **their own** patients and diagnoses (data scoped server‑side by their `doctorId`).
 - **Patient management** — register, view, update, delete; each patient is assigned to one doctor.
 - **Disease / Diagnosis management** — ICD code, name, description, severity, date; each belongs to one patient.
 - **Full patient profile** — shows the assigned doctor and the complete list of diagnoses.
@@ -62,17 +68,17 @@ On first run the app creates and **seeds** `server/data/db.json` automatically
 
 ## Role‑based access control (RBAC) matrix
 
-| Action | Administrator | Clinician | Receptionist |
-|--------|:---:|:---:|:---:|
-| View doctors | ✅ | ✅ | ✅ |
-| Create / edit / delete doctors | ✅ | — | — |
-| View patients | ✅ | ✅ | ✅ |
-| Register (create) patient | ✅ | — | ✅ |
-| Update patient | ✅ | ✅ | — |
-| Delete patient | ✅ | — | — |
-| View patient profile (with diagnoses) | ✅ | ✅ | — |
-| View / create / edit diagnoses | ✅ | ✅ | — |
-| Delete diagnoses | ✅ | — | — |
+| Action | Administrator | Clinician | Receptionist | Doctor |
+|--------|:---:|:---:|:---:|:---:|
+| View doctors | ✅ | ✅ | ✅ | ✅ |
+| Create / edit / delete doctors | ✅ | — | — | — |
+| View patients | ✅ (all) | ✅ (all) | ✅ (all) | ✅ (own only) |
+| Register (create) patient | ✅ | — | ✅ | — |
+| Update patient | ✅ | ✅ | — | ✅ (own only) |
+| Delete patient | ✅ | — | — | — |
+| View patient profile (with diagnoses) | ✅ | ✅ | — | ✅ (own only) |
+| View / create / edit diagnoses | ✅ | ✅ | — | ✅ (own only) |
+| Delete diagnoses | ✅ | — | — | — |
 
 Access is checked **server‑side** by `requireRole(...)` middleware (`server/auth.js`)
 and mirrored **client‑side** by the `PERMS` map (`public/js/app.js`) so the UI only

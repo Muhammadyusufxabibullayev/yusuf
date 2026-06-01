@@ -1,23 +1,39 @@
 /**
- * Doctor routes (CRUD).
+ * Doctor routes (CRUD) + linked login account.
+ *
+ * Every doctor has a linked user account (role "doctor", with a doctorId)
+ * so the doctor can sign in and manage only their own patients & diagnoses.
  *
  * Access:
- *   GET    -> admin, clinician, receptionist (all can view; receptionist
- *             needs doctor schedules)
- *   POST   -> admin only
- *   PUT    -> admin only
- *   DELETE -> admin only (also detaches patients from the deleted doctor)
+ *   GET    -> any authenticated user (read only)
+ *   POST   -> admin only (also creates the doctor's login account)
+ *   PUT    -> admin only (can also update username / reset password)
+ *   DELETE -> admin only (also removes the login account, detaches patients)
  */
 
 const express = require('express');
 const store = require('../store');
+const security = require('../security');
 const { authenticate, requireRole } = require('../auth');
 
 const router = express.Router();
 
 router.use(authenticate);
 
-function validate(body) {
+/** Find the login account linked to a doctor (if any). */
+function userForDoctor(doctorId) {
+  return store.getAll('users').find((u) => u.role === 'doctor' && u.doctorId === doctorId) || null;
+}
+
+/** Case-insensitive username uniqueness check (optionally excluding one user id). */
+function usernameTaken(username, exceptUserId) {
+  const u = username.trim().toLowerCase();
+  return store
+    .getAll('users')
+    .some((x) => x.username.toLowerCase() === u && x.id !== exceptUserId);
+}
+
+function validateBase(body) {
   const errors = [];
   if (!body.name || !body.name.trim()) errors.push('Name is required');
   if (!body.specialty || !body.specialty.trim()) errors.push('Specialty is required');
@@ -44,14 +60,17 @@ router.get('/', (req, res) => {
     doctors = doctors.filter((d) => d.department === department);
   }
 
-  // attach patient counts for convenience
   const patients = store.getAll('patients');
-  const withCounts = doctors.map((d) => ({
-    ...d,
-    patientCount: patients.filter((p) => p.doctorId === d.id).length,
-  }));
+  const withMeta = doctors.map((d) => {
+    const account = userForDoctor(d.id);
+    return {
+      ...d,
+      patientCount: patients.filter((p) => p.doctorId === d.id).length,
+      username: account ? account.username : null,
+    };
+  });
 
-  res.json(withCounts);
+  res.json(withMeta);
 });
 
 // GET /api/doctors/:id
@@ -59,46 +78,96 @@ router.get('/:id', (req, res) => {
   const doctor = store.getById('doctors', req.params.id);
   if (!doctor) return res.status(404).json({ error: 'Doctor not found' });
 
+  const account = userForDoctor(doctor.id);
   const patients = store.getAll('patients').filter((p) => p.doctorId === doctor.id);
-  res.json({ ...doctor, patients });
+  res.json({ ...doctor, patients, username: account ? account.username : null });
 });
 
-// POST /api/doctors
+// POST /api/doctors  (creates doctor + login account)
 router.post('/', requireRole('admin'), (req, res) => {
-  const errors = validate(req.body || {});
+  const body = req.body || {};
+  const errors = validateBase(body);
+
+  const username = (body.username || '').trim();
+  const password = body.password || '';
+  if (!username) errors.push('Username is required');
+  else if (usernameTaken(username)) errors.push('Username is already taken');
+  if (!password || password.length < 6) errors.push('Password must be at least 6 characters');
+
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
 
-  const { name, specialty, department, phone, email } = req.body;
   const doctor = {
     id: store.generateId('doc'),
-    name: name.trim(),
-    specialty: specialty.trim(),
-    department: department.trim(),
-    phone: (phone || '').trim(),
-    email: (email || '').trim(),
+    name: body.name.trim(),
+    specialty: body.specialty.trim(),
+    department: body.department.trim(),
+    phone: (body.phone || '').trim(),
+    email: (body.email || '').trim(),
     createdAt: new Date().toISOString(),
   };
   store.insert('doctors', doctor);
-  res.status(201).json(doctor);
+
+  const account = {
+    id: store.generateId('u'),
+    username,
+    password: security.hashPassword(password),
+    name: doctor.name,
+    role: 'doctor',
+    doctorId: doctor.id,
+  };
+  store.insert('users', account);
+
+  res.status(201).json({ ...doctor, username: account.username, patientCount: 0 });
 });
 
-// PUT /api/doctors/:id
+// PUT /api/doctors/:id  (update doctor + optionally username / password)
 router.put('/:id', requireRole('admin'), (req, res) => {
   const existing = store.getById('doctors', req.params.id);
   if (!existing) return res.status(404).json({ error: 'Doctor not found' });
 
-  const errors = validate({ ...existing, ...req.body });
+  const body = req.body || {};
+  const errors = validateBase({ ...existing, ...body });
+
+  const account = userForDoctor(existing.id);
+  const newUsername = body.username !== undefined ? String(body.username).trim() : null;
+  const newPassword = body.password ? String(body.password) : null;
+
+  if (newUsername !== null) {
+    if (!newUsername) errors.push('Username is required');
+    else if (usernameTaken(newUsername, account ? account.id : null)) errors.push('Username is already taken');
+  }
+  if (newPassword !== null && newPassword.length < 6) {
+    errors.push('Password must be at least 6 characters');
+  }
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
 
-  const { name, specialty, department, phone, email } = req.body;
   const updated = store.update('doctors', req.params.id, {
-    name: name?.trim() ?? existing.name,
-    specialty: specialty?.trim() ?? existing.specialty,
-    department: department?.trim() ?? existing.department,
-    phone: phone?.trim() ?? existing.phone,
-    email: email?.trim() ?? existing.email,
+    name: body.name?.trim() ?? existing.name,
+    specialty: body.specialty?.trim() ?? existing.specialty,
+    department: body.department?.trim() ?? existing.department,
+    phone: body.phone?.trim() ?? existing.phone,
+    email: body.email?.trim() ?? existing.email,
   });
-  res.json(updated);
+
+  // keep the linked account in sync (create one if it somehow doesn't exist)
+  if (account) {
+    const changes = { name: updated.name };
+    if (newUsername) changes.username = newUsername;
+    if (newPassword) changes.password = security.hashPassword(newPassword);
+    store.update('users', account.id, changes);
+  } else if (newUsername && newPassword) {
+    store.insert('users', {
+      id: store.generateId('u'),
+      username: newUsername,
+      password: security.hashPassword(newPassword),
+      name: updated.name,
+      role: 'doctor',
+      doctorId: updated.id,
+    });
+  }
+
+  const finalAccount = userForDoctor(updated.id);
+  res.json({ ...updated, username: finalAccount ? finalAccount.username : null });
 });
 
 // DELETE /api/doctors/:id
@@ -112,6 +181,10 @@ router.delete('/:id', requireRole('admin'), (req, res) => {
       store.update('patients', p.id, { doctorId: null });
     }
   });
+
+  // remove the linked login account
+  const account = userForDoctor(req.params.id);
+  if (account) store.remove('users', account.id);
 
   store.remove('doctors', req.params.id);
   res.json({ success: true });

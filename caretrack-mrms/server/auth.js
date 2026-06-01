@@ -8,6 +8,7 @@
  *   admin        -> full access to Doctors, Patients, Diseases + settings
  *   clinician    -> view & update Patients and Diseases/Diagnoses only
  *   receptionist -> register new Patients and view Doctors (schedules)
+ *   doctor       -> view & manage only their OWN patients and diagnoses
  */
 
 const security = require('./security');
@@ -17,7 +18,13 @@ const TOKEN_TTL_SECONDS = 8 * 3600; // 8 hours
 
 function signToken(user) {
   return security.signToken(
-    { id: user.id, username: user.username, name: user.name, role: user.role },
+    {
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      doctorId: user.doctorId || null,
+    },
     JWT_SECRET,
     TOKEN_TTL_SECONDS
   );

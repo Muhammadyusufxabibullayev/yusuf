@@ -28,7 +28,13 @@ router.post('/login', (req, res) => {
   const token = signToken(user);
   res.json({
     token,
-    user: { id: user.id, username: user.username, name: user.name, role: user.role },
+    user: {
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      doctorId: user.doctorId || null,
+    },
   });
 });
 

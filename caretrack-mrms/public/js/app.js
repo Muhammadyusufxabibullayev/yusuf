@@ -33,12 +33,12 @@
     'doctor:edit': ['admin'],
     'doctor:delete': ['admin'],
     'patient:create': ['admin', 'receptionist'],
-    'patient:edit': ['admin', 'clinician'],
+    'patient:edit': ['admin', 'clinician', 'doctor'],
     'patient:delete': ['admin'],
-    'patient:profile': ['admin', 'clinician'],
-    'disease:view': ['admin', 'clinician'],
-    'disease:create': ['admin', 'clinician'],
-    'disease:edit': ['admin', 'clinician'],
+    'patient:profile': ['admin', 'clinician', 'doctor'],
+    'disease:view': ['admin', 'clinician', 'doctor'],
+    'disease:create': ['admin', 'clinician', 'doctor'],
+    'disease:edit': ['admin', 'clinician', 'doctor'],
     'disease:delete': ['admin'],
   };
   function can(action) {
@@ -390,6 +390,11 @@
           <div class="field"><label>${t('doctor.f_phone')}</label><input name="phone" value="${escapeHtml(doc.phone || '')}"></div>
           <div class="field"><label>${t('doctor.f_email')}</label><input name="email" type="email" value="${escapeHtml(doc.email || '')}"></div>
         </div>
+        <div class="form-note">${iconLock} ${t('doctor.login_note')}</div>
+        <div class="form-row">
+          <div class="field"><label>${t('doctor.f_username')}</label><input name="username" value="${escapeHtml(doc.username || '')}" autocomplete="off" ${isEdit ? '' : 'required'}></div>
+          <div class="field"><label>${isEdit ? t('doctor.f_password_keep') : t('doctor.f_password')}</label><input name="password" type="password" autocomplete="new-password" ${isEdit ? 'placeholder="••••••"' : 'required'}></div>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-cancel>${t('common.cancel')}</button>
           <button type="submit" class="btn btn-primary">${isEdit ? t('common.save') : t('doctor.create')}</button>
@@ -713,6 +718,16 @@
   function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
   overlay.onclick = closeSidebar;
 
+  // clicking the brand logo returns to the dashboard
+  const brandHome = $('#brand-home');
+  if (brandHome) {
+    const goHome = () => { navigate('dashboard'); closeSidebar(); };
+    brandHome.addEventListener('click', goHome);
+    brandHome.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); }
+    });
+  }
+
   /* ------------------------------- theme ------------------------------- */
   function setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
@@ -752,6 +767,7 @@
   const iconPatients = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>';
   const iconFile = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   const iconGrid = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>';
+  const iconLock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
   /* ------------------------------- boot -------------------------------- */
   async function boot() {

@@ -15,6 +15,7 @@ const ROLES = {
   ADMIN: 'admin',
   CLINICIAN: 'clinician',
   RECEPTIONIST: 'receptionist',
+  DOCTOR: 'doctor',
 };
 
 const seedData = {
@@ -23,7 +24,7 @@ const seedData = {
       id: 'u-1',
       username: 'admin',
       password: 'admin123',
-      name: 'Aziza Karimova',
+      name: 'Admin',
       role: ROLES.ADMIN,
     },
     {
@@ -39,6 +40,48 @@ const seedData = {
       password: 'reception123',
       name: 'Madina Yusupova',
       role: ROLES.RECEPTIONIST,
+    },
+    // Doctor login accounts (linked to a doctor record via doctorId).
+    // Each can sign in and see only their own patients & diagnoses.
+    {
+      id: 'u-doc-1',
+      username: 'srahimov',
+      password: 'doctor123',
+      name: 'Dr. Sardor Rahimov',
+      role: ROLES.DOCTOR,
+      doctorId: 'doc-1',
+    },
+    {
+      id: 'u-doc-2',
+      username: 'nismoilova',
+      password: 'doctor123',
+      name: 'Dr. Nilufar Ismoilova',
+      role: ROLES.DOCTOR,
+      doctorId: 'doc-2',
+    },
+    {
+      id: 'u-doc-3',
+      username: 'jtoshmatov',
+      password: 'doctor123',
+      name: 'Dr. Jasur Toshmatov',
+      role: ROLES.DOCTOR,
+      doctorId: 'doc-3',
+    },
+    {
+      id: 'u-doc-4',
+      username: 'gsaidova',
+      password: 'doctor123',
+      name: 'Dr. Gulnora Saidova',
+      role: ROLES.DOCTOR,
+      doctorId: 'doc-4',
+    },
+    {
+      id: 'u-doc-5',
+      username: 'ayusupov',
+      password: 'doctor123',
+      name: 'Dr. Akmal Yusupov',
+      role: ROLES.DOCTOR,
+      doctorId: 'doc-5',
     },
   ],
 

@@ -37,8 +37,15 @@ function enrich(disease) {
   return { ...disease, patientName: patient ? patient.name : null };
 }
 
+/** A doctor may only touch diagnoses of patients assigned to them. */
+function doctorOwnsPatient(req, patientId) {
+  if (req.user.role !== 'doctor') return true;
+  const patient = store.getById('patients', patientId);
+  return !!patient && patient.doctorId === req.user.doctorId;
+}
+
 // GET /api/diseases?search=&patientId=&severity=
-router.get('/', requireRole('admin', 'clinician'), (req, res) => {
+router.get('/', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   let diseases = store.getAll('diseases');
   const { search, patientId, severity } = req.query;
 
@@ -54,20 +61,34 @@ router.get('/', requireRole('admin', 'clinician'), (req, res) => {
   if (patientId) diseases = diseases.filter((d) => d.patientId === patientId);
   if (severity) diseases = diseases.filter((d) => d.severity === severity);
 
+  // doctors only see diagnoses of their own patients
+  if (req.user.role === 'doctor') {
+    const mine = new Set(
+      store.getAll('patients').filter((p) => p.doctorId === req.user.doctorId).map((p) => p.id)
+    );
+    diseases = diseases.filter((d) => mine.has(d.patientId));
+  }
+
   res.json(diseases.map(enrich));
 });
 
 // GET /api/diseases/:id
-router.get('/:id', requireRole('admin', 'clinician'), (req, res) => {
+router.get('/:id', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   const disease = store.getById('diseases', req.params.id);
   if (!disease) return res.status(404).json({ error: 'Diagnosis not found' });
+  if (!doctorOwnsPatient(req, disease.patientId)) {
+    return res.status(403).json({ error: 'You can only view your own patients\' diagnoses' });
+  }
   res.json(enrich(disease));
 });
 
 // POST /api/diseases
-router.post('/', requireRole('admin', 'clinician'), (req, res) => {
+router.post('/', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   const errors = validate(req.body || {});
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
+  if (!doctorOwnsPatient(req, req.body.patientId)) {
+    return res.status(403).json({ error: 'You can only add diagnoses for your own patients' });
+  }
 
   const { patientId, icdCode, name, description, severity, diagnosisDate } = req.body;
   const disease = {
@@ -85,14 +106,22 @@ router.post('/', requireRole('admin', 'clinician'), (req, res) => {
 });
 
 // PUT /api/diseases/:id
-router.put('/:id', requireRole('admin', 'clinician'), (req, res) => {
+router.put('/:id', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   const existing = store.getById('diseases', req.params.id);
   if (!existing) return res.status(404).json({ error: 'Diagnosis not found' });
+  if (!doctorOwnsPatient(req, existing.patientId)) {
+    return res.status(403).json({ error: 'You can only edit your own patients\' diagnoses' });
+  }
 
   const errors = validate({ ...existing, ...req.body });
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
 
   const { patientId, icdCode, name, description, severity, diagnosisDate } = req.body;
+  // a doctor cannot move a diagnosis to a patient that is not theirs
+  if (patientId && !doctorOwnsPatient(req, patientId)) {
+    return res.status(403).json({ error: 'You can only assign diagnoses to your own patients' });
+  }
+
   const updated = store.update('diseases', req.params.id, {
     patientId: patientId ?? existing.patientId,
     icdCode: icdCode ? icdCode.trim().toUpperCase() : existing.icdCode,

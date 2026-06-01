@@ -38,6 +38,12 @@ function enrich(patient) {
   };
 }
 
+/** A doctor may only access patients assigned to them. Others: always true. */
+function canAccessPatient(req, patient) {
+  if (req.user.role !== 'doctor') return true;
+  return patient.doctorId === req.user.doctorId;
+}
+
 // GET /api/patients?search=&doctorId=
 router.get('/', (req, res) => {
   let patients = store.getAll('patients');
@@ -52,17 +58,23 @@ router.get('/', (req, res) => {
         (p.address || '').toLowerCase().includes(q)
     );
   }
-  if (doctorId) {
-    patients = patients.filter((p) => p.doctorId === doctorId);
+
+  // A doctor may only ever see their own patients; everyone else can filter.
+  const effectiveDoctorId = req.user.role === 'doctor' ? req.user.doctorId : doctorId;
+  if (effectiveDoctorId) {
+    patients = patients.filter((p) => p.doctorId === effectiveDoctorId);
   }
 
   res.json(patients.map(enrich));
 });
 
 // GET /api/patients/:id/profile  -> full profile (doctor + all diseases)
-router.get('/:id/profile', requireRole('admin', 'clinician'), (req, res) => {
+router.get('/:id/profile', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   const patient = store.getById('patients', req.params.id);
   if (!patient) return res.status(404).json({ error: 'Patient not found' });
+  if (!canAccessPatient(req, patient)) {
+    return res.status(403).json({ error: 'You can only view your own patients' });
+  }
 
   const doctor = patient.doctorId ? store.getById('doctors', patient.doctorId) : null;
   const diseases = store
@@ -77,6 +89,9 @@ router.get('/:id/profile', requireRole('admin', 'clinician'), (req, res) => {
 router.get('/:id', (req, res) => {
   const patient = store.getById('patients', req.params.id);
   if (!patient) return res.status(404).json({ error: 'Patient not found' });
+  if (!canAccessPatient(req, patient)) {
+    return res.status(403).json({ error: 'You can only view your own patients' });
+  }
   res.json(enrich(patient));
 });
 
@@ -106,9 +121,12 @@ router.post('/', requireRole('admin', 'receptionist'), (req, res) => {
 });
 
 // PUT /api/patients/:id
-router.put('/:id', requireRole('admin', 'clinician'), (req, res) => {
+router.put('/:id', requireRole('admin', 'clinician', 'doctor'), (req, res) => {
   const existing = store.getById('patients', req.params.id);
   if (!existing) return res.status(404).json({ error: 'Patient not found' });
+  if (!canAccessPatient(req, existing)) {
+    return res.status(403).json({ error: 'You can only update your own patients' });
+  }
 
   const errors = validate({ ...existing, ...req.body });
   if (errors.length) return res.status(400).json({ error: errors.join(', ') });
@@ -119,13 +137,21 @@ router.put('/:id', requireRole('admin', 'clinician'), (req, res) => {
     return res.status(400).json({ error: 'Assigned doctor does not exist' });
   }
 
+  // A doctor cannot reassign a patient to a different doctor.
+  const nextDoctorId =
+    req.user.role === 'doctor'
+      ? existing.doctorId
+      : doctorId !== undefined
+      ? doctorId || null
+      : existing.doctorId;
+
   const updated = store.update('patients', req.params.id, {
     name: name?.trim() ?? existing.name,
     dob: dob ?? existing.dob,
     gender: gender ?? existing.gender,
     phone: phone?.trim() ?? existing.phone,
     address: address?.trim() ?? existing.address,
-    doctorId: doctorId !== undefined ? doctorId || null : existing.doctorId,
+    doctorId: nextDoctorId,
   });
   res.json(enrich(updated));
 });

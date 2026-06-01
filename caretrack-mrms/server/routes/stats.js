@@ -13,9 +13,17 @@ router.use(authenticate);
 
 // GET /api/stats
 router.get('/', (req, res) => {
-  const doctors = store.getAll('doctors');
-  const patients = store.getAll('patients');
-  const diseases = store.getAll('diseases');
+  let doctors = store.getAll('doctors');
+  let patients = store.getAll('patients');
+  let diseases = store.getAll('diseases');
+
+  // A doctor only sees statistics for their own scope.
+  if (req.user.role === 'doctor') {
+    doctors = doctors.filter((d) => d.id === req.user.doctorId);
+    patients = patients.filter((p) => p.doctorId === req.user.doctorId);
+    const mine = new Set(patients.map((p) => p.id));
+    diseases = diseases.filter((d) => mine.has(d.patientId));
+  }
 
   // patients per department
   const byDepartment = {};

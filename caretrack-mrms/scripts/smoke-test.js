@@ -71,4 +71,19 @@ check('CRUD roundtrip on doctors (insert -> update -> remove)', () => {
   assert.strictEqual(store.getById('doctors', id), null);
 });
 
+console.log('\nDoctor login accounts');
+check('seeded doctors each have a linked login account', () => {
+  const docUsers = store.getAll('users').filter((u) => u.role === 'doctor');
+  assert.ok(docUsers.length >= 5);
+  docUsers.forEach((u) => {
+    assert.ok(u.doctorId, 'doctor user must have a doctorId');
+    assert.ok(store.getById('doctors', u.doctorId), 'doctorId must reference a real doctor');
+  });
+});
+check('doctor default credentials verify (srahimov / doctor123)', () => {
+  const doc = store.getAll('users').find((u) => u.username === 'srahimov');
+  assert.ok(doc && doc.role === 'doctor');
+  assert.strictEqual(security.verifyPassword('doctor123', doc.password), true);
+});
+
 console.log('\n' + passed + ' checks passed.\n');
