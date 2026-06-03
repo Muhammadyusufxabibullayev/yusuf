@@ -1,0 +1,435 @@
+{
+  "users": [
+    {
+      "id": "u-1",
+      "username": "admin",
+      "password": "scrypt$415d6675827f4f359ca18f7d2f0af297$172740a0831d7c72eb60cd642ab44cdeedaefaebadc727d82f8858dc3059c9fb989544cf8fe29702787e97672b64626070f8387c40922b4ef1aa00b74cd99b28",
+      "name": "Super Admin",
+      "role": "admin",
+      "email": "admin@caretrack.com",
+      "createdAt": "2026-05-14T08:00:00.000Z"
+    },
+    {
+      "id": "u-2",
+      "username": "clinician",
+      "password": "scrypt$813920a348d8dec7c2632d3292c80c21$13bd564255c86fcc72affab30fec3c5e39405420742f3dd21dcc12fea32c41d4117924e1f4028b2ae121f5213dd72625e35c76132a98239847a7399056a690ca",
+      "name": "Dr. Bobur Aliyev",
+      "role": "clinician",
+      "email": "clinician@caretrack.com",
+      "createdAt": "2026-05-15T09:30:00.000Z"
+    },
+    {
+      "id": "u-3",
+      "username": "reception",
+      "password": "scrypt$6363da62fe94b33b2f7a6dfefb10eded$dce2d27403e42aaf36198ffca768c36ea221056596c6b48e8f66c42483750e1e13ad0d2f9e68557c3f33721f8077641017abde8674092854aabce707bf4ffa51",
+      "name": "Madina Yusupova",
+      "role": "receptionist",
+      "email": "reception@caretrack.com",
+      "createdAt": "2026-05-16T10:15:00.000Z"
+    },
+    {
+      "id": "u-doc-1",
+      "username": "akarimova",
+      "password": "scrypt$49baf655427cbe64890e1893d40617b3$ea82ff866b270faad1cd1779514eafca57d6daa1bfe4b30b98bba031af54367c5f1badb388fc27bdb42c8e3b725dbc8229470fd1f222778d2e2f560890eefe36",
+      "name": "Dr. Amina Karimova",
+      "role": "doctor",
+      "doctorId": "doc-1",
+      "email": "akarimova@caretrack.com",
+      "createdAt": "2026-05-17T11:00:00.000Z"
+    },
+    {
+      "id": "u-doc-2",
+      "username": "bkamilov",
+      "password": "scrypt$79d69fd17e26fc99f5070f8375ed5278$ab60fa240f0f4b14615c06c5f085a85f29b3644c99e4eca3e5f9e72af0468a8599a1616293cb70d08e71b20610aa719219666e39437ede91665e1c5ac58ae497",
+      "name": "Dr. Bekzod Kamilov",
+      "role": "doctor",
+      "doctorId": "doc-2",
+      "email": "bkamilov@caretrack.com",
+      "createdAt": "2026-05-18T12:00:00.000Z"
+    },
+    {
+      "id": "u-doc-3",
+      "username": "dmirzayev",
+      "password": "scrypt$3773737ce43cf475b52b52c04911b275$fdff99bb391bb3a0e6a4da91dcad64359f51114a9119ac5b76cc3bfb700a1decd3afaa32a2520a0005e8bcff1da819f2dbc2f07f57986fef894f293466acf352",
+      "name": "Dr. Daler Mirzayev",
+      "role": "doctor",
+      "doctorId": "doc-3",
+      "email": "dmirzayev@caretrack.com",
+      "createdAt": "2026-05-19T13:00:00.000Z"
+    },
+    {
+      "id": "u-doc-4",
+      "username": "jsattorov",
+      "password": "scrypt$d2f84fe7faff6f11f8745ed231b8eb2a$3b096985d065eeb2da75bd2bf4ee0ee1bbc0f4793c76f4298ce6fdc3cac0643ace4f36031727b8c292de75abb448f25ab48ee56fae94606905f5d51be47cd82f",
+      "name": "Dr. Javlon Sattorov",
+      "role": "doctor",
+      "doctorId": "doc-4",
+      "email": "jsattorov@caretrack.com",
+      "createdAt": "2026-05-20T14:00:00.000Z"
+    },
+    {
+      "id": "u-doc-5",
+      "username": "lnurmatova",
+      "password": "scrypt$bee5a364d93875f894827a03ca905b50$04679d27f9baa78466243502ff898d3924460b66bff0a2a6c4addaa0b3760bf1fd7fbbd382b6c62a91cae9c1284fdc3548963fd716fc7f47ef9558add9cad8ff",
+      "name": "Dr. Laylo Nurmatova",
+      "role": "doctor",
+      "doctorId": "doc-5",
+      "email": "lnurmatova@caretrack.com",
+      "createdAt": "2026-05-21T15:00:00.000Z"
+    },
+    {
+      "id": "u-doc-6",
+      "username": "musmonova",
+      "password": "scrypt$b7ca043b9a9562478061802cb9661b27$59950234d136d237a9441937f4745c66024c0cd70a60c09215ce5de3df45f81639f429fe7aa1c19aaa03454464930991160fb4483fa0f71e384b4121bc8c60fc",
+      "name": "Dr. Malika Usmonova",
+      "role": "doctor",
+      "doctorId": "doc-6",
+      "email": "musmonova@caretrack.com",
+      "createdAt": "2026-05-22T16:00:00.000Z"
+    },
+    {
+      "id": "u-doc-7",
+      "username": "mtursunova",
+      "password": "scrypt$04189afb96f7fdc94c875241e1a70f61$2e009f3e9917930fb32374e03baa7959b4b55e6e94691c9313cb5c76c26ca7382ca5414ca10ab9727ca55e14c878fb9c1edd8b4f779e1be35a92711257de9df0",
+      "name": "Dr. Mohira Tursunova",
+      "role": "doctor",
+      "doctorId": "doc-7",
+      "email": "mtursunova@caretrack.com",
+      "createdAt": "2026-05-23T17:00:00.000Z"
+    },
+    {
+      "id": "u-pat-1",
+      "username": "aruzimuhamedov",
+      "password": "scrypt$32a09ca6719a40b3ac916e5f8b367e42$31c00d528587991ae7d1b169f17a17ae8d2a3b2fca77b97cd87e42c7a38148dad5d5b289ca9f5bf6a52730aa567e375fcaea4c6accb3db68e8f5489982ed0c57",
+      "name": "Asilbek Ruzimuhamedov",
+      "role": "patient",
+      "patientId": "pat-1",
+      "email": "asilbek.ruzimuhamedov@example.com",
+      "createdAt": "2026-05-24T08:00:00.000Z"
+    },
+    {
+      "id": "u-pat-2",
+      "username": "arahmonov",
+      "password": "scrypt$32a09ca6719a40b3ac916e5f8b367e42$31c00d528587991ae7d1b169f17a17ae8d2a3b2fca77b97cd87e42c7a38148dad5d5b289ca9f5bf6a52730aa567e375fcaea4c6accb3db68e8f5489982ed0c57",
+      "name": "Aziz Rahmonov",
+      "role": "patient",
+      "patientId": "pat-2",
+      "email": "aziz.rahmonov@example.com",
+      "createdAt": "2026-05-25T08:00:00.000Z"
+    },
+    {
+      "id": "u-pat-3",
+      "username": "sbekmurodova",
+      "password": "scrypt$32a09ca6719a40b3ac916e5f8b367e42$31c00d528587991ae7d1b169f17a17ae8d2a3b2fca77b97cd87e42c7a38148dad5d5b289ca9f5bf6a52730aa567e375fcaea4c6accb3db68e8f5489982ed0c57",
+      "name": "Sofia Bekmurodova",
+      "role": "patient",
+      "patientId": "pat-3",
+      "email": "sofia.bekmurodova@example.com",
+      "createdAt": "2026-05-26T08:00:00.000Z"
+    },
+    {
+      "id": "u-pat-4",
+      "username": "mismoilova",
+      "password": "scrypt$32a09ca6719a40b3ac916e5f8b367e42$31c00d528587991ae7d1b169f17a17ae8d2a3b2fca77b97cd87e42c7a38148dad5d5b289ca9f5bf6a52730aa567e375fcaea4c6accb3db68e8f5489982ed0c57",
+      "name": "Madina Ismoilova",
+      "role": "patient",
+      "patientId": "pat-4",
+      "email": "madina.ismoilova@example.com",
+      "createdAt": "2026-05-27T08:00:00.000Z"
+    },
+    {
+      "id": "u-pat-5",
+      "username": "jtursunov",
+      "password": "scrypt$32a09ca6719a40b3ac916e5f8b367e42$31c00d528587991ae7d1b169f17a17ae8d2a3b2fca77b97cd87e42c7a38148dad5d5b289ca9f5bf6a52730aa567e375fcaea4c6accb3db68e8f5489982ed0c57",
+      "name": "Jasur Tursunov",
+      "role": "patient",
+      "patientId": "pat-5",
+      "email": "jasur.tursunov@example.com",
+      "createdAt": "2026-05-28T08:00:00.000Z"
+    }
+  ],
+  "doctors": [
+    {
+      "id": "doc-1",
+      "name": "Dr. Amina Karimova",
+      "specialty": "Kardiolog",
+      "department": "Cardiology",
+      "phone": "+998 90 999 99 99",
+      "email": "amina.karimova@caretrack.uz",
+      "visitTime": "Mon, Wed, Fri 09:00-15:00",
+      "experience": "23 yil",
+      "license": "BS-999",
+      "createdAt": "2025-01-05T09:00:00.000Z",
+      "image": ""
+    },
+    {
+      "id": "doc-2",
+      "name": "Dr. Bekzod Kamilov",
+      "specialty": "Ortoped",
+      "department": "Orthopedics",
+      "phone": "+998 90 160 27 38",
+      "email": "bekzod.kamilov@caretrack.uz",
+      "visitTime": "Wed-Sat 08:30-15:30",
+      "experience": "8 yil",
+      "license": "BS-002",
+      "createdAt": "2025-01-06T09:00:00.000Z"
+    },
+    {
+      "id": "doc-3",
+      "name": "Dr. Daler Mirzayev",
+      "specialty": "Gastroenterolog",
+      "department": "Gastroenterology",
+      "phone": "+998 90 174 29 40",
+      "email": "daler.mirzayev@caretrack.uz",
+      "visitTime": "Tue-Sat 10:00-18:00",
+      "experience": "10 yil",
+      "license": "BS-003",
+      "createdAt": "2025-01-07T09:00:00.000Z"
+    },
+    {
+      "id": "doc-4",
+      "name": "Dr. Javlon Sattorov",
+      "specialty": "Umumiy amaliyot shifokori",
+      "department": "General Practice",
+      "phone": "+998 90 188 31 42",
+      "email": "javlon.sattorov@caretrack.uz",
+      "visitTime": "Daily 08:00-20:00",
+      "experience": "15 yil",
+      "license": "BS-004",
+      "createdAt": "2025-01-08T09:00:00.000Z"
+    },
+    {
+      "id": "doc-5",
+      "name": "Dr. Laylo Nurmatova",
+      "specialty": "Pediatr",
+      "department": "Pediatrics",
+      "phone": "+998 90 125 22 33",
+      "email": "laylo.nurmatova@caretrack.uz",
+      "visitTime": "Mon-Fri 08:00-13:00",
+      "experience": "9 yil",
+      "license": "BS-005",
+      "createdAt": "2025-01-09T09:00:00.000Z"
+    },
+    {
+      "id": "doc-6",
+      "name": "Dr. Malika Usmonova",
+      "specialty": "Dermatolog",
+      "department": "Dermatology",
+      "phone": "+998 90 139 24 35",
+      "email": "malika.usmonova@caretrack.uz",
+      "visitTime": "Tue, Wed, Fri 09:00-14:00",
+      "experience": "7 yil",
+      "license": "BS-006",
+      "createdAt": "2025-01-10T09:00:00.000Z"
+    },
+    {
+      "id": "doc-7",
+      "name": "Dr. Mohira Tursunova",
+      "specialty": "Nefrolog",
+      "department": "Nephrology",
+      "phone": "+998 90 181 30 41",
+      "email": "mohira.tursunova@caretrack.uz",
+      "visitTime": "Mon, Wed, Fri 08:00-14:00",
+      "experience": "11 yil",
+      "license": "BS-007",
+      "createdAt": "2025-01-11T09:00:00.000Z"
+    },
+    {
+      "id": "doc-8",
+      "name": "Dr. Otabek Alimov",
+      "specialty": "Navbatchi shifokor",
+      "department": "Emergency Service",
+      "phone": "+998 90 999 11 22",
+      "email": "otabek.alimov@caretrack.uz",
+      "visitTime": "24/7",
+      "experience": "5 yil",
+      "license": "BS-008",
+      "createdAt": "2025-01-12T09:00:00.000Z"
+    }
+  ],
+  "patients": [
+    {
+      "id": "pat-1",
+      "name": "Asilbek Ruzimuhamedov",
+      "dob": "1985-04-12",
+      "gender": "Male",
+      "phone": "+998 91 100 10 10",
+      "email": "asilbek.ruzimuhamedov@example.com",
+      "address": "Tashkent, Yunusabad 12-44",
+      "doctorId": "doc-1",
+      "status": "Under observation",
+      "createdAt": "2025-02-01T10:30:00.000Z"
+    },
+    {
+      "id": "pat-2",
+      "name": "Aziz Rahmonov",
+      "dob": "1992-09-30",
+      "gender": "Male",
+      "phone": "+998 91 200 20 20",
+      "email": "aziz.rahmonov@example.com",
+      "address": "Tashkent, Chilonzor 8-21",
+      "doctorId": "doc-2",
+      "status": "Recovered",
+      "createdAt": "2025-02-03T11:15:00.000Z"
+    },
+    {
+      "id": "pat-3",
+      "name": "Sofia Bekmurodova",
+      "dob": "1978-12-05",
+      "gender": "Female",
+      "phone": "+998 91 300 30 30",
+      "email": "sofia.bekmurodova@example.com",
+      "address": "Tashkent, Mirzo Ulugbek 5-12",
+      "doctorId": "doc-1",
+      "status": "Under treatment",
+      "createdAt": "2025-02-05T09:45:00.000Z"
+    },
+    {
+      "id": "pat-4",
+      "name": "Madina Ismoilova",
+      "dob": "2000-06-18",
+      "gender": "Female",
+      "phone": "+998 91 400 40 40",
+      "email": "madina.ismoilova@example.com",
+      "address": "Tashkent, Sergeli 3-7",
+      "doctorId": "doc-3",
+      "status": "Under observation",
+      "createdAt": "2025-02-08T14:20:00.000Z"
+    },
+    {
+      "id": "pat-5",
+      "name": "Jasur Tursunov",
+      "dob": "1965-01-25",
+      "gender": "Male",
+      "phone": "+998 91 500 50 50",
+      "email": "jasur.tursunov@example.com",
+      "address": "Tashkent, Yashnabad 19-3",
+      "doctorId": "doc-4",
+      "status": "Under treatment",
+      "createdAt": "2025-02-10T08:50:00.000Z"
+    }
+  ],
+  "diseases": [
+    {
+      "id": "dis-1",
+      "patientId": "pat-1",
+      "icdCode": "A15.6",
+      "name": "Insult",
+      "description": "chet elga borib davolanishi kerak",
+      "severity": "Severe",
+      "diagnosisDate": "2026-05-26",
+      "createdAt": "2026-05-26T10:35:00.000Z"
+    },
+    {
+      "id": "dis-2",
+      "patientId": "pat-1",
+      "icdCode": "E80.0",
+      "name": "Hereditary erythropoietic porphyria",
+      "description": "Hereditary erythropoietic porphyria with skin lesions and systemic symptoms.",
+      "severity": "Mild",
+      "diagnosisDate": "2026-05-23",
+      "createdAt": "2026-05-23T10:00:00.000Z"
+    },
+    {
+      "id": "dis-3",
+      "patientId": "pat-2",
+      "icdCode": "G43.9",
+      "name": "Migraine, unspecified",
+      "description": "Migraine, unspecified, chronic headaches.",
+      "severity": "Moderate",
+      "diagnosisDate": "2026-05-09",
+      "createdAt": "2026-05-09T11:20:00.000Z"
+    },
+    {
+      "id": "dis-4",
+      "patientId": "pat-3",
+      "icdCode": "J06.9",
+      "name": "Acute upper respiratory infection, unspecified",
+      "description": "Acute upper respiratory infection, unspecified, cold symptoms.",
+      "severity": "Mild",
+      "diagnosisDate": "2026-05-08",
+      "createdAt": "2026-05-08T09:50:00.000Z"
+    },
+    {
+      "id": "dis-5",
+      "patientId": "pat-4",
+      "icdCode": "J45.909",
+      "name": "Unspecified asthma, uncomplicated",
+      "description": "Unspecified asthma, uncomplicated, regular inhaler use.",
+      "severity": "Severe",
+      "diagnosisDate": "2026-05-06",
+      "createdAt": "2026-05-06T14:25:00.000Z"
+    },
+    {
+      "id": "dis-6",
+      "patientId": "pat-5",
+      "icdCode": "G43.9",
+      "name": "Migraine, unspecified",
+      "description": "Migraine, unspecified, throbbing pain.",
+      "severity": "Moderate",
+      "diagnosisDate": "2026-05-05",
+      "createdAt": "2026-05-05T08:55:00.000Z"
+    },
+    {
+      "id": "dis-7",
+      "patientId": "pat-2",
+      "icdCode": "N18.9",
+      "name": "Chronic kidney disease, unspecified",
+      "description": "Chronic kidney disease, unspecified, stage 3.",
+      "severity": "Moderate",
+      "diagnosisDate": "2026-05-05",
+      "createdAt": "2026-05-05T09:30:00.000Z"
+    },
+    {
+      "id": "dis-8",
+      "patientId": "pat-3",
+      "icdCode": "I21.9",
+      "name": "Acute myocardial infarction, unspecified",
+      "description": "Acute myocardial infarction, unspecified, emergency treatment.",
+      "severity": "Critical",
+      "diagnosisDate": "2026-05-03",
+      "createdAt": "2026-05-03T10:15:00.000Z"
+    }
+  ],
+  "referrals": [
+    {
+      "id": "ref-1",
+      "patientId": "pat-1",
+      "doctorId": "doc-4",
+      "priority": "normal",
+      "reason": "chet elga borib davolanish kerak",
+      "institution": "CareTrack Clinic",
+      "referralNumber": "MRMS-001",
+      "term": "30 kun",
+      "responsibleDoctor": "Dr. Amina Karimova",
+      "receivingStaff": "Qabul xodimi",
+      "createdAt": "2026-06-01T10:00:00.000Z"
+    },
+    {
+      "id": "ref-2",
+      "patientId": "pat-2",
+      "doctorId": "doc-1",
+      "priority": "normal",
+      "reason": "Cardiology evaluation following mild chest pressure.",
+      "institution": "CareTrack Clinic",
+      "referralNumber": "MRMS-002",
+      "term": "30 kun",
+      "responsibleDoctor": "Dr. Amina Karimova",
+      "receivingStaff": "Qabul xodimi",
+      "createdAt": "2026-06-01T11:30:00.000Z"
+    },
+    {
+      "id": "ref-3",
+      "patientId": "pat-3",
+      "doctorId": "doc-2",
+      "priority": "urgent",
+      "reason": "Urgent orthopedic assessment of right knee inflammation.",
+      "institution": "CareTrack Clinic",
+      "referralNumber": "MRMS-003",
+      "term": "30 kun",
+      "responsibleDoctor": "Dr. Amina Karimova",
+      "receivingStaff": "Qabul xodimi",
+      "createdAt": "2026-06-02T08:15:00.000Z"
+    }
+  ]
+}
